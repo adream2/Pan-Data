@@ -186,6 +186,7 @@ function installer_finish(string $siteName, string $siteUrl, string $username, s
 
     schema_migrate();
     schema_upgrade();
+    stats3_migrate(); // v3 统计表（page_views/visitor/referrers/search_logs 扩列），Dash 依赖
 
     set_setting('site_name', mb_substr($siteName, 0, 40));
     // 境内服务器基本连不上 api.github.com，拉数据的代理/Token 必须在向导里就能填，

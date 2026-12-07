@@ -65,12 +65,18 @@ location ~* \.(css|js|woff2)$ { expires 30d; add_header Cache-Control "public, i
 
 `404 File not found / Primary script unknown` = FPM 没找到脚本，查 root 路径与权限，与代码无关。
 
-## 4. 初始化 + 数据导入
+## 4. 安装（浏览器三步向导，无需 SSH）
 
 ```bash
-docker exec --user www-data PHP84 php /www/sites/pansou.lxzt.fun/index/think init admin '<密码>'
-docker exec --user www-data PHP84 php /www/sites/pansou.lxzt.fun/index/think sync all   # 全量 24.6MB，10~15 分钟
+# 解压后直接打开浏览器：
+#   https://pansou.lxzt.fun/install
+# 第 1 步 环境自检（PHP 版本/扩展/storage 可写/FTS5/public 根目录安全检查）
+# 第 2 步 站点名称 + 完整地址 + 管理员账号密码；境内服务器在"数据拉取设置"里填代理/Token
+# 第 3 步 分批导入（热数据 + 68 个历史分片，约 123k 条，实测 2~3 分钟）
+# 装完自动登录并跳转后台；向导自动锁定（重复访问提示已安装）
 ```
+
+命令行替代（无 web 权限时）：`php think init admin '<密码>'` + `php think sync all`。
 
 ## 5. cron（1Panel 计划任务，容器内执行）
 
