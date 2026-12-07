@@ -3,52 +3,61 @@ declare(strict_types=1);
 
 namespace app\controller;
 
-use app\BaseController;
+use app\service\SeoService;
+use think\Response;
 
-/** sitemap：索引式（core + 详情分片 5000/片），lastmod 用真实资源时间 */
-class Sitemap extends BaseController
+class Sitemap
 {
-    protected function xml(string $body): \think\Response
-    {
-        return response('<?xml version="1.0" encoding="UTF-8"?>' . $body, 200,
-            ['Content-Type' => 'application/xml; charset=utf-8']);
-    }
+    private const PER = 5000;
 
-    public function index(): \think\Response
+    public function index(): Response
     {
-        $base = seo_base();
-        $out = '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
-        $out .= '<sitemap><loc>' . seo_xml($base . '/sitemap-core.xml') . '</loc></sitemap>';
-        for ($i = 1; $i <= seo_sitemap_chunk_count(); $i++) {
-            $out .= '<sitemap><loc>' . seo_xml($base . '/sitemap-res-' . $i . '.xml') . '</loc></sitemap>';
+        $base = SeoService::url('');
+        $total = (int) \think\facade\Db::name('resources')->where('hidden', 0)->count();
+        $n = max(1, (int) ceil($total / self::PER));
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>'
+            . '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+            . '<sitemap><loc>' . xe($base . 'sitemap-core.xml') . '</loc></sitemap>';
+        for ($i = 1; $i <= $n; $i++) {
+            $xml .= '<sitemap><loc>' . xe($base . 'sitemap-res-' . $i . '.xml') . '</loc></sitemap>';
         }
-        $out .= '</sitemapindex>';
-        return $this->xml($out);
+        $xml .= '</sitemapindex>';
+        return response($xml)->contentType('application/xml; charset=utf-8');
     }
 
-    public function core(): \think\Response
+    public function core(): Response
     {
-        $out = '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
-        foreach (seo_sitemap_core() as $u) {
-            $out .= '<url><loc>' . seo_xml((string) $u['loc']) . '</loc>'
-                . (!empty($u['lastmod']) ? '<lastmod>' . seo_xml((string) $u['lastmod']) . '</lastmod>' : '')
-                . '</url>';
+        $base = SeoService::url('');
+        $paths = ['/', '/movie', '/duanju', '/course', '/ebook', '/software', '/music',
+            '/updates', '/channels', '/submit', '/about', '/faq', '/disclaimer'];
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>'
+            . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
+        foreach ($paths as $p) {
+            $xml .= '<url><loc>' . xe($base . ltrim($p, '/')) . '</loc>'
+                . '<changefreq>' . ($p === '/' ? 'daily' : 'weekly') . '</changefreq>'
+                . '<priority>' . ($p === '/' ? '1.0' : '0.7') . '</priority></url>';
         }
-        $out .= '</urlset>';
-        return $this->xml($out);
+        $xml .= '</urlset>';
+        return response($xml)->contentType('application/xml; charset=utf-8');
     }
 
-    public function res(string $n): \think\Response
+    public function res(string $n = '1'): Response
     {
-        // 超范围的分片号返回空 urlset 而不是 404——404 的 sitemap 会让爬虫更快放弃
-        $rows = seo_sitemap_resources((int) $n);
-        $out = '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
+        $n = max(1, min(1000, (int) $n));
+        $rows = \think\facade\Db::query(
+            'SELECT id, updated_at FROM resources WHERE hidden=0
+             ORDER BY id LIMIT ? OFFSET ?',
+            [self::PER, ($n - 1) * self::PER]
+        );
+        $base = SeoService::url('');
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>'
+            . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
         foreach ($rows as $r) {
-            $out .= '<url><loc>' . seo_xml((string) $r['loc']) . '</loc>'
-                . (!empty($r['lastmod']) ? '<lastmod>' . seo_xml((string) $r['lastmod']) . '</lastmod>' : '')
-                . '</url>';
+            $xml .= '<url><loc>' . xe($base . 's/' . $r['id']) . '</loc>'
+                . '<lastmod>' . xe(substr((string) ($r['updated_at'] ?? ''), 0, 10)) . '</lastmod>'
+                . '<changefreq>weekly</changefreq><priority>0.6</priority></url>';
         }
-        $out .= '</urlset>';
-        return $this->xml($out);
+        $xml .= '</urlset>';
+        return response($xml)->contentType('application/xml; charset=utf-8');
     }
 }

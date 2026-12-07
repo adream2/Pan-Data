@@ -1,68 +1,29 @@
 {
-    "name": "topthink/think",
-    "description": "the new thinkphp framework",
+    "name": "pansou/web3",
+    "description": "PANSOU netdisk search - ThinkPHP 8 + SQLite",
     "type": "project",
-    "keywords": [
-        "framework",
-        "thinkphp",
-        "ORM"
-    ],
-    "homepage": "https://www.thinkphp.cn/",
-    "license": "Apache-2.0",
-    "authors": [
-        {
-            "name": "liu21st",
-            "email": "liu21st@gmail.com"
-        },
-        {
-            "name": "yunwuxin",
-            "email": "448901948@qq.com"
-        }
-    ],
     "require": {
-        "php": ">=8.0.0",
-        "topthink/framework": "^8.0",
-        "topthink/think-filesystem": "^2.0|^3.0",
-        "topthink/think-view": "^2.0"
-    },
-    "require-dev": {
-        "topthink/think-dumper": "^1.0",
-        "topthink/think-trace": "^2.0"
+        "php": ">=8.1",
+        "topthink/framework": "^8.1",
+        "topthink/think-orm": "^3.0"
     },
     "autoload": {
-        "files": [
-            "lib/bootstrap.php",
-            "lib/schema.php",
-            "lib/alias.php",
-            "lib/auth.php",
-            "lib/crawler.php",
-            "lib/health.php",
-            "lib/moderation.php",
-            "lib/promo.php",
-            "lib/quark.php",
-            "lib/repo.php",
-            "lib/seo.php",
-            "lib/settings.php",
-            "lib/stats.php",
-            "lib/stats_v3.php",
-            "lib/ui.php",
-            "lib/admin_extra.php",
-            "lib/installer.php"
-        ],
         "psr-4": {
-            "app\\": "app"
+            "app\\": "app/"
         },
-        "psr-0": {
-            "": "extend/"
-        }
+        "files": [
+            "app/common.php"
+        ]
     },
     "config": {
-        "preferred-install": "dist"
+        "optimize-autoloader": true,
+        "sort-packages": true
     },
-    "scripts": {
-        "post-autoload-dump": [
-            "@php think service:discover",
-            "@php think vendor:publish"
-        ]
-    }
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "repositories": [{
+        "name": "mirror",
+        "type": "composer",
+        "url": "https://mirrors.aliyun.com/composer/"
+    }]
 }

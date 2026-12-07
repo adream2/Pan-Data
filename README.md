@@ -70,14 +70,18 @@ TG_PROXY=auto python collector/fetch_tg.py --pages 1   # 自动探测本机常�
 
 ## PHP 搜索站（web/）
 
-采集仓库负责产数据，`web/` 是完整的 PHP 8.4 + SQLite 搜索站：前台搜索/投稿、后台审核/同步/采集。
+采集仓库负责产数据，`web/` 是完整的 PHP 8.4 + ThinkPHP 8 + SQLite + Tailwind 4 搜索站：前台搜索/投稿、后台审核/同步、无感拉新、可视化运维。
+
+本地预览（安装走浏览器向导，无需命令行）：
 
 ```bash
-cd web && php bin/init.php admin '密码' && php bin/sync.php hot
-php -S 127.0.0.1:8000 -t public public/router.php
+cd web && php -S 127.0.0.1:8080 -t public public/router.php
+# 访问 http://127.0.0.1:8080/install 完成安装
 ```
 
-详见 [web/README.md](web/README.md)。
+打包部署：`python tools/pack_web.py`（zip 输出到桌面，解压即用，无需 composer/node）。
+
+详见 [docs/web3-design.md](docs/web3-design.md) 与 [docs/web3-p4-deploy.md](docs/web3-p4-deploy.md)。
 
 ## 扩源（发现 → 探针 → 入库）
 

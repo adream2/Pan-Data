@@ -1,0 +1,102 @@
+{
+  "site": {
+    "site_name": "盘搜",
+    "site_desc": "网盘资源聚合搜索",
+    "notice": "",
+    "site_url": "",
+    "seo_index_search": "0",
+    "logo": "",
+    "favicon": "",
+    "icp": "",
+    "footer": "",
+    "webmaster_ip": ""
+  },
+  "seo": {
+    "title_tpl": "{title} - 盘搜",
+    "desc_tpl": "",
+    "keywords": "",
+    "canonical_base": "",
+    "sitemap_enable": "1",
+    "robots_txt": ""
+  },
+  "geo": {
+    "llms_enable": "1",
+    "llms_intro": "",
+    "faq_json": "[]",
+    "ai_bot_allow": "1",
+    "fact_summary_tpl": "",
+    "geo_ai_robots_on": "1"
+  },
+  "search": {
+    "page_size": "20",
+    "hot_words": "7",
+    "hot_words_default": "短剧,电影,考研,PS教程,电子书",
+    "show_invalid": "1",
+    "show_unchecked": "1",
+    "alias_on": "1",
+    "alias_extra": ""
+  },
+  "submit": {
+    "submit_open": "1",
+    "submit_daily": "5",
+    "submit_dup_skip": "1"
+  },
+  "review": {
+    "review_mode": "all",
+    "review_low_auto_targets": "ebook,software",
+    "review_notify_admin": "1",
+    "report_auto_invalid": "2",
+    "report_auto_switch": "1"
+  },
+  "promo": {
+    "promo_open": "0",
+    "promo_auto_approve": "1",
+    "promo_daily_limit": "30",
+    "promo_min_interval": "60",
+    "promo_auto_top": "20",
+    "promo_auto_days": "7",
+    "promo_visit_quota": "20",
+    "pump_interval": "120"
+  },
+  "source": {
+    "repo_github": "adream2/Pan-Data",
+    "repo_branch": "data",
+    "repo_dir": "data",
+    "repo_proxy": "",
+    "repo_token": "",
+    "repo_timeout": "300",
+    "sync_max_shards": "0",
+    "github_repo": "adream2/Pan-Data",
+    "github_token": ""
+  },
+  "inject": {
+    "head_enable": "1",
+    "head_code": "",
+    "footer_enable": "1",
+    "footer_code": "",
+    "ad_detail_top_on": "0",
+    "ad_detail_top": "",
+    "ad_detail_bottom_on": "0",
+    "ad_detail_bottom": "",
+    "ad_list_insert": "",
+    "ad_list_position": "0",
+    "ad_search_on": "0",
+    "ad_search": ""
+  },
+  "stats": {
+    "enabled": "1",
+    "exclude_bots": "1",
+    "exclude_self": "1",
+    "exclude_ips": "",
+    "hot_days": "7",
+    "retention_days": "90"
+  },
+  "limit": {
+    "global_daily": "300",
+    "ip_hour": "10",
+    "session_hour": "15",
+    "per_resource_hour": "5",
+    "submit_daily": "5",
+    "enabled": "1"
+  }
+}

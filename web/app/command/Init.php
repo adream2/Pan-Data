@@ -5,49 +5,77 @@ namespace app\command;
 
 use think\console\Command;
 use think\console\Input;
-use think\console\input\Argument;
+use think\console\input\Option;
 use think\console\Output;
+use think\facade\Db;
 
 class Init extends Command
 {
-    protected function configure()
+    protected function configure(): void
     {
         $this->setName('init')
-            ->addArgument('username', Argument::OPTIONAL, '管理员用户名', 'admin')
-            ->addArgument('password', Argument::OPTIONAL, '管理员密码（缺省随机生成）')
-            ->setDescription('建表 + 统计 v3 迁移 + 默认设置 + 创建管理员');
+            ->addOption('force', 'f', Option::VALUE_NONE, '库已存在时仍重跑 schema（幂等），不删数据')
+            ->addOption('admin', null, Option::VALUE_REQUIRED, '管理员用户名', 'admin')
+            ->addOption('password', null, Option::VALUE_REQUIRED, '管理员密码', '')
+            ->setDescription('建库 / 建表 / 预置设置 / 建管理员');
     }
 
-    protected function execute(Input $input, Output $output)
+    protected function execute(Input $input, Output $output): int
     {
-        $tables = schema_migrate();
-        $output->writeln('建表完成：' . implode(', ', $tables));
-        stats3_migrate();
-        $output->writeln('统计 v3 迁移完成（page_views/visitor/referrers/search_logs 扩列）');
+        $dbPath = storage_path(env('DB_FILE', 'app.sqlite'));
+        @mkdir(dirname($dbPath), 0775, true);
 
-        $defaults = [
-            'site_name'   => (string) cfg('site_name'),
-            'site_desc'   => (string) cfg('site_slogan'),
-            'notice'      => '',
-            'submit_open' => '1',
-        ];
-        foreach ($defaults as $k => $v) {
-            if (setting($k) === null) {
-                set_setting($k, $v);
+        $schema = app_root() . '/install/schema.sql';
+        if (!is_file($schema)) {
+            $output->writeln('<error>schema.sql not found</error>');
+            return 1;
+        }
+
+        $pdo = new \PDO('sqlite:' . $dbPath);
+        $pdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
+
+        $sql = file_get_contents($schema);
+        $pdo->exec($sql);
+
+        $tables = $pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")
+            ->fetchAll(\PDO::FETCH_COLUMN);
+        $output->writeln(sprintf('schema ok: %d tables', count($tables)));
+
+        $this->seedSettings($pdo);
+        $output->writeln('settings seeded');
+
+        $admin = (string) $input->getOption('admin');
+        $pass = (string) $input->getOption('password');
+        if ($pass !== '') {
+            $exists = $pdo->prepare('SELECT id FROM admins WHERE username = ?');
+            $exists->execute([$admin]);
+            if ($exists->fetchColumn()) {
+                $output->writeln("admin '{$admin}' already exists, skipped");
+            } else {
+                $stmt = $pdo->prepare('INSERT INTO admins(username, password_hash, created_at) VALUES(?,?,?)');
+                $stmt->execute([$admin, password_hash($pass, PASSWORD_DEFAULT), now_utc()]);
+                $output->writeln("admin '{$admin}' created");
+            }
+        } else {
+            $output->writeln('<comment>no password supplied, admin not created</comment>');
+        }
+
+        @file_put_contents(storage_path('install.lock'), now_utc());
+        $output->writeln('<info>init done</info>');
+        return 0;
+    }
+
+    private function seedSettings(\PDO $pdo): void
+    {
+        $defaults = json_decode((string) file_get_contents(app_root() . '/install/settings.json'), true) ?: [];
+
+        $stmt = $pdo->prepare('INSERT OR IGNORE INTO settings(grp,key,value,type,label,sort,updated_at)
+            VALUES(?,?,?,\'text\',?,?,?)');
+        $sort = 0;
+        foreach ($defaults as $grp => $items) {
+            foreach ($items as $key => $value) {
+                $stmt->execute([$grp, $key, $value, $key, $sort++, now_utc()]);
             }
         }
-        $output->writeln('默认设置写入完成');
-
-        $username = (string) $input->getArgument('username');
-        $password = (string) ($input->getArgument('password') ?: bin2hex(random_bytes(6)));
-        if (admin_count() === 0) {
-            admin_create($username, $password);
-            $output->writeln("已创建管理员：{$username} / {$password}");
-            $output->writeln('请登录后台后立刻修改密码。');
-        } else {
-            $output->writeln('管理员已存在，跳过创建（重置：php think reset:password <用户名> <新密码>）');
-        }
-        $output->writeln('数据库：' . cfg('db_path'));
-        return 0;
     }
 }

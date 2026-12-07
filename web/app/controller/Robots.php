@@ -3,33 +3,37 @@ declare(strict_types=1);
 
 namespace app\controller;
 
-use app\BaseController;
+use app\service\SeoService;
+use think\Response;
 
-/** 动态 robots.txt：AI 爬虫策略走设置（geo_ai_robots_on） */
-class Robots extends BaseController
+class Robots
 {
-    public function index(): \think\Response
+    public function index(): Response
     {
-        $base = seo_base();
-        $lines = [];
-        $lines[] = 'User-agent: *';
-        $lines[] = 'Disallow: /admin';
-        $lines[] = 'Disallow: /storage/';
-        $lines[] = '';
-
-        if (cfg_get_bool('geo_ai_robots_on')) {
-            foreach (['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'PerplexityBot', 'Perplexity-User',
-                'ClaudeBot', 'Claude-User', 'anthropic-ai', 'Google-Extended', 'Applebot-Extended',
-                'Bytespider', 'Amazonbot', 'CCBot'] as $bot) {
+        $custom = trim((string) setting('seo.robots_txt', ''));
+        if ($custom !== '') {
+            return response($custom . "\n")->contentType('text/plain; charset=utf-8');
+        }
+        $base = SeoService::url('');
+        $lines = [
+            'User-agent: *',
+            'Allow: /',
+            'Disallow: /install',
+            'Disallow: /admin',
+            'Disallow: /api/',
+            'Disallow: /s/*/feedback',
+            '',
+        ];
+        if ((string) setting('geo.geo_ai_robots_on', '1') === '1') {
+            foreach (['GPTBot', 'ClaudeBot', 'PerplexityBot', 'Bytespider', 'CCBot'] as $bot) {
                 $lines[] = 'User-agent: ' . $bot;
                 $lines[] = 'Allow: /';
-                $lines[] = 'Disallow: /admin';
+                $lines[] = '';
             }
-            $lines[] = '';
         }
-
-        $lines[] = 'Sitemap: ' . $base . '/sitemap.xml';
-        return response(implode("\n", $lines) . "\n", 200,
-            ['Content-Type' => 'text/plain; charset=utf-8']);
+        if ((string) setting('seo.sitemap_enable', '1') === '1') {
+            $lines[] = 'Sitemap: ' . $base . 'sitemap.xml';
+        }
+        return response(implode("\n", $lines) . "\n")->contentType('text/plain; charset=utf-8');
     }
 }

@@ -3,98 +3,88 @@ declare(strict_types=1);
 
 namespace app\controller\admin;
 
-use think\facade\View;
+use app\service\StatsService;
+use app\service\SqlTrait;
 use think\Response;
 
-/** 数据分析（方案 §8）：五页签报表，聚合表直读 + 60s 缓存 */
 class Analytics extends AdminBase
 {
-    private const TABS = ['traffic' => '流量总览', 'search' => '搜索分析', 'content' => '内容分析', 'funnel' => '转化漏斗', 'health' => '系统健康'];
+    use SqlTrait;
+
+    protected string $navKey = 'analytics';
 
     public function index(): Response
     {
-        $this->guard();
-        $tab = (string) input('get.tab', 'traffic');
-        if (!isset(self::TABS[$tab])) {
-            $tab = 'traffic';
-        }
-        $days = (int) input('get.days', 30);
-        if (!in_array($days, [7, 30, 90], true)) {
-            $days = 30;
-        }
-        $from = stats3_from_day($days);
-
-        $data = ['tab' => $tab, 'tabs' => self::TABS, 'days' => $days];
+        $tab = (string) request()->get('tab', 'traffic');
+        $days = max(1, min(90, (int) request()->get('days', 7)));
+        $svc = new StatsService();
+        $data = [
+            'tab' => $tab, 'days' => $days,
+            'tabs' => ['traffic' => '流量总览', 'search' => '搜索分析', 'content' => '内容分析',
+                'funnel' => '转化漏斗', 'health' => '系统健康', 'limit' => '频次策略'],
+            'keywords' => [],
+            'zeroKeywords' => [],
+            'details' => [],
+            'referrers' => [],
+            'accounts' => [],
+        ];
         switch ($tab) {
-            case 'traffic':
-                $data['series'] = stats3_series($days);
-                $data['uaShare'] = stats3_ua_share($days);
-                $data['referrers'] = stats3_referrers($days, 12);
-                break;
             case 'search':
-                $data['hot'] = stats3_hot_search($days, 20);
-                $data['zero'] = stats3_zero_hits($days, 20);
-                $data['synRate'] = stats3_synonym_rate($days);
-                // 搜索→点击转化：近 N 天搜索次数 vs clicks
-                $st = sdb()->prepare("SELECT SUM(count) FROM search_logs WHERE day >= ? AND q != ''");
-                $st->execute([$from]);
-                $searches = (int) $st->fetchColumn();
-                $st = sdb()->prepare('SELECT COALESCE(SUM(count),0) FROM clicks WHERE day >= ?');
-                $st->execute([$from]);
-                $clicks = (int) $st->fetchColumn();
-                $data['searches'] = $searches;
-                $data['clicks'] = $clicks;
-                $data['ctr'] = $searches > 0 ? round($clicks / $searches * 100, 1) : 0.0;
+                $data['keywords'] = $svc->topKeywords($days, 20);
+                $data['zeroKeywords'] = $svc->topKeywords($days, 20, true);
                 break;
             case 'content':
-                $data['byType'] = sdb()->query('SELECT type, COUNT(*) c, SUM(CASE WHEN status = \'invalid\' THEN 1 ELSE 0 END) bad FROM resources WHERE hidden = 0 GROUP BY type ORDER BY c DESC')->fetchAll();
-                $data['byProvider'] = sdb()->query("SELECT provider, COUNT(*) c, SUM(CASE WHEN status = 'invalid' THEN 1 ELSE 0 END) bad FROM resources WHERE hidden = 0 GROUP BY provider ORDER BY c DESC")->fetchAll();
-                $data['channels'] = sdb()->query('SELECT channel, COUNT(*) c, MAX(posted_at) latest FROM resources WHERE hidden = 0 GROUP BY channel ORDER BY c DESC LIMIT 15')->fetchAll();
-                $data['switchCount'] = (int) sdb()->query("SELECT COUNT(*) FROM logs WHERE kind = 'report' AND ok = 1 AND message LIKE '%切换%'")->fetchColumn();
-                break;
-            case 'funnel':
-                $data['funnel'] = [
-                    'submitted' => (int) sdb()->query('SELECT COUNT(*) FROM submissions')->fetchColumn(),
-                    'approved' => (int) sdb()->query("SELECT COUNT(*) FROM submissions WHERE status = 'approved'")->fetchColumn(),
-                    'rejected' => (int) sdb()->query("SELECT COUNT(*) FROM submissions WHERE status = 'rejected'")->fetchColumn(),
-                    'reports' => (int) sdb()->query('SELECT COUNT(*) FROM reports')->fetchColumn(),
-                    'openReports' => (int) sdb()->query("SELECT COUNT(*) FROM reports WHERE status = 'open'")->fetchColumn(),
-                ];
+                $data['details'] = $svc->topDetails($days, 20);
+                $data['referrers'] = $svc->referrers($days);
                 break;
             case 'health':
-                $state = repo_sync_state();
-                $data['lastRun'] = (string) ($state['last_run'] ?? '');
-                $data['dataVersion'] = (string) ($state['generated_at'] ?? '');
-                $data['dropCount'] = stats_drop_count();
-                $data['dropLast'] = stats_drop_last();
-                $data['backups'] = glob(APP_ROOT . '/storage/backups/app-*.sqlite') ?: [];
-                $data['recentErrors'] = sdb()->query('SELECT kind, message, created_at FROM logs WHERE ok = 0 ORDER BY id DESC LIMIT 5')->fetchAll();
+                $data['accounts'] = $svc->accountHealth($days);
+                $data['submitStats'] = $this->rows(
+                    'SELECT status, COUNT(*) c FROM submissions GROUP BY status'
+                );
+                $data['feedbackStats'] = $this->rows(
+                    'SELECT status, COUNT(*) c FROM feedback GROUP BY status'
+                );
+                break;
+            case 'limit':
+                $data['limits'] = $this->rows('SELECT grp, key, value FROM settings WHERE grp IN ("limit","stats") ORDER BY grp, sort');
+                $data['counters'] = $this->rows(
+                    'SELECT scope, action, SUM(cnt) c FROM rate_counters WHERE window >= ? GROUP BY scope, action ORDER BY c DESC LIMIT 30',
+                    [gmdate('Y-m-d', time() - 7 * 86400)]
+                );
                 break;
         }
-        return $this->layout('analytics', $data, '数据分析');
+        $data['trendSearch'] = $svc->dailyTrend($days, 'search');
+        $data['trendDetail'] = $svc->dailyTrend($days, 'detail');
+        $data['trendClick'] = $svc->dailyTrend($days, 'share_click');
+        $data['funnel'] = $svc->funnel($days);
+        return $this->render('admin/analytics', '运营统计', $data);
     }
 
-    /** CSV 导出：搜索分析两个榜 */
     public function export(): Response
     {
-        $this->guard();
-        $days = (int) input('get.days', 30);
-        $rows = [['热搜词', '次数']];
-        foreach (stats3_hot_search(max(1, min(90, $days)), 100) as $r) {
-            $rows[] = [$r['q'], $r['c']];
+        $type = (string) request()->get('type', 'keyword');
+        $days = max(1, min(90, (int) request()->get('days', 7)));
+        $svc = new StatsService();
+        $rows = match ($type) {
+            'detail' => $svc->topDetails($days, 500),
+            'funnel' => [['metric' => 'funnel', 'json' => json_encode($svc->funnel($days), JSON_UNESCAPED_UNICODE)]],
+            default => $svc->topKeywords($days, 500),
+        };
+        $lines = [];
+        if ($rows !== []) {
+            $lines[] = implode(',', array_keys($rows[0]));
+            foreach ($rows as $r) {
+                $cells = array_map(static function ($v) {
+                    return '"' . str_replace('"', '""', (string) $v) . '"';
+                }, array_values($r));
+                $lines[] = implode(',', $cells);
+            }
         }
-        $rows[] = ['', ''];
-        $rows[] = ['零结果词', '次数'];
-        foreach (stats3_zero_hits(max(1, min(90, $days)), 100) as $r) {
-            $rows[] = [$r['q'], $r['z']];
-        }
-        $csv = "\xEF\xBB\xBF";
-        foreach ($rows as $r) {
-            $csv .= implode(',', array_map(fn($c) => '"' . str_replace('"', '""', (string) $c) . '"', $r)) . "\n";
-        }
-        return response($csv, 200, [
+        $csv = "\xEF\xBB\xBF" . implode("\r\n", $lines) . "\r\n";
+        return Response::create($csv, 'html', 200)->header([
             'Content-Type' => 'text/csv; charset=utf-8',
-            'Content-Disposition' => 'attachment; filename="search-analytics.csv"',
+            'Content-Disposition' => 'attachment; filename="stats-' . $type . '-' . gmdate('Ymd') . '.csv"',
         ]);
     }
 }

@@ -1,11 +1,10 @@
 #!/usr/bin/env php
 <?php
+declare(strict_types=1);
 
-use think\App;
+namespace think;
 
-// 命令行入口文件
-// 加载基础文件
 require __DIR__ . '/vendor/autoload.php';
 
-// 应用初始化
-(new App())->console->run();
+$app = new App();
+$app->console->run();

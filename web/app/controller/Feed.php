@@ -3,52 +3,89 @@ declare(strict_types=1);
 
 namespace app\controller;
 
-use app\BaseController;
+use app\service\SeoService;
+use think\Response;
 
-/** RSS/Atom feed（§12.4-12）：全站最新 + 追更 */
-class Feed extends BaseController
+class Feed
 {
-    public function latest(): \think\Response
+    public function latest(): Response
     {
-        return $this->atom(repo_search([], 1, 30)['items'] ?? [],
-            (string) setting('site_name', (string) cfg('site_name')) . ' - 最新收录', 'latest');
+        $rows = \think\facade\Db::query(
+            'SELECT id,title,share_url,pwd,desc,posted_at,updated_at FROM resources
+             WHERE hidden=0 ORDER BY posted_at DESC LIMIT 50'
+        );
+        return $this->output(
+            (string) setting('site.site_name', '盘搜') . ' - 最新资源',
+            SeoService::url('/'),
+            '最新收录资源',
+            $rows,
+            'rss.xml'
+        );
     }
 
-    public function updates(): \think\Response
+    public function updates(): Response
     {
-        $rows = repo_updates(7, 50);
-        $items = [];
-        foreach ($rows as $group) {
-            $first = $group['items'][0] ?? null;
-            if ($first) {
-                $items[] = $first;
-            }
-        }
-        return $this->atom($items,
-            (string) setting('site_name', (string) cfg('site_name')) . ' - 追更日历', 'updates');
+        $since = gmdate('Y-m-d\TH:i:s\Z', time() - 14 * 86400);
+        $rows = \think\facade\Db::query(
+            'SELECT id,title,share_url,pwd,desc,posted_at,updated_at FROM resources
+             WHERE hidden=0 AND posted_at >= ? ORDER BY posted_at DESC LIMIT 100',
+            [$since]
+        );
+        return $this->output(
+            (string) setting('site.site_name', '盘搜') . ' - 追更',
+            SeoService::url('/updates'),
+            '近 14 天追更资源',
+            $rows,
+            'updates.xml'
+        );
     }
 
-    protected function atom(array $items, string $title, string $tag): \think\Response
+    public function opensearch(): Response
     {
-        $base = seo_base();
-        $self = $base . '/' . ($tag === 'latest' ? 'rss.xml' : 'updates.xml');
+        $name = (string) setting('site.site_name', '盘搜');
         $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
-            . '<feed xmlns="http://www.w3.org/2005/Atom">'
-            . '<title>' . seo_xml($title) . '</title>'
-            . '<link href="' . seo_xml($base) . '"/>'
-            . '<link rel="self" href="' . seo_xml($self) . '"/>'
-            . '<id>' . seo_xml($base . '/' . $tag) . '</id>'
-            . '<updated>' . gmdate('c') . '</updated>';
-        foreach ($items as $r) {
-            $url = seo_detail_url((string) $r['id']);
-            $xml .= '<entry><title>' . seo_xml(ui_clean_title((string) $r['title'])) . '</title>'
-                . '<link href="' . seo_xml($url) . '"/>'
-                . '<id>' . seo_xml($url) . '</id>'
-                . '<updated>' . seo_xml((string) ($r['updated_at'] ?? $r['posted_at'] ?? gmdate('c'))) . '</updated>'
-                . '<summary>' . seo_xml(mb_substr(ui_clean_desc((string) ($r['desc'] ?? '')), 0, 120)) . '</summary>'
-                . '</entry>';
+            . '<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/">'
+            . '<ShortName>' . xe($name) . '</ShortName>'
+            . '<Description>' . xe($name . ' 网盘资源搜索') . '</Description>'
+            . '<InputEncoding>UTF-8</InputEncoding>'
+            . '<Image width="16" height="16" type="image/x-icon">' . xe(SeoService::url('/favicon.ico')) . '</Image>'
+            . '<Url type="text/html" method="get" template="' . xe(SeoService::url('/search?q={searchTerms}')) . '"/>'
+            . '<Url type="application/json" method="get" template="' . xe(SeoService::url('/api/search?q={searchTerms}')) . '"/>'
+            . '</OpenSearchDescription>';
+        return response($xml)->contentType('application/opensearchdescription+xml; charset=utf-8');
+    }
+
+    private function output(string $title, string $link, string $desc, array $rows, string $self): Response
+    {
+        $format = strtolower((string) request()->get('format', 'rss'));
+        $base = SeoService::url('');
+        $last = !empty($rows[0]['posted_at']) ? (string) $rows[0]['posted_at'] : gmdate('Y-m-d\TH:i:s\Z');
+        if ($format === 'atom') {
+            $items = '';
+            foreach ($rows as $r) {
+                $url = SeoService::url('/s/' . $r['id']);
+                $items .= '<entry><title>' . xe($r['title']) . '</title><id>' . xe($url) . '</id>'
+                    . '<link href="' . xe($url) . '"/><updated>' . xe($r['posted_at'] ?? $r['updated_at']) . '</updated>'
+                    . '<summary>' . xe(mb_substr((string) ($r['desc'] ?? ''), 0, 300)) . '</summary></entry>';
+            }
+            $xml = '<?xml version="1.0" encoding="UTF-8"?>'
+                . '<feed xmlns="http://www.w3.org/2005/Atom"><title>' . xe($title) . '</title>'
+                . '<id>' . xe($base . $self) . '</id><link href="' . xe($base . $self) . '"/>'
+                . '<updated>' . xe($last) . '</updated>' . $items . '</feed>';
+            return response($xml)->contentType('application/atom+xml; charset=utf-8');
         }
-        $xml .= '</feed>';
-        return response($xml, 200, ['Content-Type' => 'application/atom+xml; charset=utf-8']);
+        $items = '';
+        foreach ($rows as $r) {
+            $url = SeoService::url('/s/' . $r['id']);
+            $items .= '<item><title>' . xe($r['title']) . '</title><link>' . xe($url) . '</link>'
+                . '<guid isPermaLink="true">' . xe($url) . '</guid>'
+                . '<pubDate>' . xe((string) ($r['posted_at'] ?? '')) . '</pubDate>'
+                . '<description>' . xe(mb_substr((string) ($r['desc'] ?? ''), 0, 300)) . '</description></item>';
+        }
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>'
+            . '<rss version="2.0"><channel><title>' . xe($title) . '</title><link>' . xe($link) . '</link>'
+            . '<description>' . xe($desc) . '</description><language>zh-CN</language>'
+            . '<lastBuildDate>' . xe($last) . '</lastBuildDate>' . $items . '</channel></rss>';
+        return response($xml)->contentType('application/rss+xml; charset=utf-8');
     }
 }

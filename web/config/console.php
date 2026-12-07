@@ -1,15 +1,19 @@
 <?php
-// +----------------------------------------------------------------------
-// | 控台配置
-// +----------------------------------------------------------------------
+declare(strict_types=1);
+
 return [
-    // 指令定义
     'commands' => [
-        'init'            => app\command\Init::class,
-        'sync'            => app\command\Sync::class,
-        'crawl'           => app\command\Crawl::class,
-        'backup:db'       => app\command\Backup::class,
-        'reset:password'  => app\command\ResetPassword::class,
-        'diagnose'        => app\command\Diagnose::class,
+        \app\command\Init::class,
+        \app\command\Sync::class,
+        \app\command\FtsRebuild::class,
+        \app\command\StatsAggregate::class,
+        \app\command\StatsPrune::class,
+        \app\command\Backup::class,
+        \app\command\Diagnose::class,
+        \app\command\AdminResetPassword::class,
+        \app\command\SubmitModerate::class,
+        \app\command\TransferProcess::class,
+        \app\command\AccountResetDaily::class,
+        \app\command\PromoSelect::class,
     ],
 ];

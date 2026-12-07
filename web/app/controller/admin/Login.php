@@ -3,38 +3,66 @@ declare(strict_types=1);
 
 namespace app\controller\admin;
 
-use think\facade\View;
+use app\service\AdminAuthService;
+use think\facade\Db;
 use think\Response;
 
-class Login extends AdminBase
+class Login
 {
     public function index(): Response
     {
-        if (current_admin() !== null) {
-            return $this->go('/admin');
+        if (AdminAuthService::currentId() !== null) {
+            return redirect('/admin');
         }
-        return \think\Response::create(render_view('admin/login', ['flash' => flash()]), 'html');
+        $html = render_view('admin/login', [
+            'csrf' => AdminAuthService::csrfToken(),
+            'error' => '',
+        ]);
+        return Response::create($html, 'html');
     }
 
     public function doLogin(): Response
     {
-        $this->ensureSession();
-        if (!rate_limit('login', (int) cfg('security.login_max_try', 8), 900)) {
-            flash('尝试次数过多，15 分钟后再试', 'err');
-            return $this->go('/admin/login');
+        $username = trim((string) (request()->post('username', '')));
+        $password = (string) (request()->post('password', ''));
+        $csrf = (string) (request()->post('csrf_token', ''));
+
+        if (!AdminAuthService::checkCsrf($csrf)) {
+            return $this->page('请求已过期，请刷新页面重试');
         }
-        $username = trim((string) input('post.username', ''));
-        $password = (string) input('post.password', '');
-        if (admin_login($username, $password)) {
-            return $this->go('/admin');
+        $ipHash = ip_hash(client_ip());
+        if (AdminAuthService::loginLocked($ipHash)) {
+            return $this->page('登录失败次数过多，请一小时后再试');
         }
-        flash('用户名或密码错误', 'err');
-        return $this->go('/admin/login');
+        if ($username === '' || $password === '') {
+            return $this->page('请输入账号和密码');
+        }
+
+        $row = Db::name('admins')->where('username', $username)->find();
+        if (!$row || !password_verify($password, (string) $row['password_hash'])) {
+            AdminAuthService::loginFail($ipHash);
+            AdminAuthService::log(0, 'admin_login', "登录失败：{$username}", false);
+            return $this->page('账号或密码错误');
+        }
+
+        AdminAuthService::setCookie((int) $row['id']);
+        Db::name('admins')->where('id', $row['id'])->update(['last_login_at' => now_utc()]);
+        AdminAuthService::log((int) $row['id'], 'admin_login', '登录成功');
+        return redirect('/admin');
     }
 
     public function logout(): Response
     {
-        admin_logout();
-        return $this->go('/admin/login');
+        AdminAuthService::log(AdminAuthService::currentId() ?? 0, 'admin_logout', '退出登录');
+        AdminAuthService::clearCookie();
+        return redirect('/admin/login');
+    }
+
+    private function page(string $error): Response
+    {
+        return Response::create(render_view('admin/login', [
+            'csrf' => AdminAuthService::csrfToken(),
+            'error' => $error,
+        ]), 'html');
     }
 }

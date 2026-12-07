@@ -1,13 +1,13 @@
 {
-  "devDependencies": {
-    "@tailwindcss/cli": "^4.3.3",
-    "tailwindcss": "^4.3.3"
-  },
-  "name": "pansou-web2",
+  "name": "pansou-web3-assets",
+  "version": "1.0.0",
   "private": true,
-  "description": "盘搜前端样式构建（Tailwind CSS 4）",
   "scripts": {
-    "build": "tailwindcss -i src/styles.css -o public/assets/app.css --minify",
-    "dev": "tailwindcss -i src/styles.css -o public/assets/app.css --watch"
+    "build": "tailwindcss -i ./tailwind-src.css -o ./public/assets/app.css --minify",
+    "watch": "tailwindcss -i ./tailwind-src.css -o ./public/assets/app.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "^4.1.0",
+    "@tailwindcss/cli": "^4.1.0"
   }
 }

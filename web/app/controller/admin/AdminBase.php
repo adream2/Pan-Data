@@ -3,45 +3,55 @@ declare(strict_types=1);
 
 namespace app\controller\admin;
 
-use app\controller\Index;
-use think\facade\View;
+use app\service\AdminAuthService;
+use app\service\SubmitService;
+use app\service\FeedbackService;
 use think\Response;
 
-/** 后台基类：登录守卫 + 后台 layout 渲染 */
-class AdminBase extends \app\BaseController
+/** 后台控制器基类：统一后台 layout + 侧边栏 + 角标。 */
+abstract class AdminBase
 {
-    protected function guard(): array
+    protected string $navKey = '';
+
+    protected function render(string $tpl, string $title, array $data = []): Response
     {
-        $this->ensureSession();
-        $admin = current_admin();
-        if ($admin === null) {
-            throw new \think\exception\HttpResponseException(redirect('/admin/login'));
+        $viewData = array_merge($data, [
+            'title' => $title,
+            'navKey' => $this->navKey,
+            'admin' => AdminAuthService::currentUser(),
+            'csrf' => AdminAuthService::csrfToken(),
+            'pendingSubmit' => $this->safeCount(fn () => (new SubmitService())->pendingCount()),
+            'pendingFeedback' => $this->safeCount(fn () => (new FeedbackService())->openCount()),
+        ]);
+        return Response::create(render_view($tpl, $viewData, 'admin/layout'), 'html');
+    }
+
+    protected function ok(array $data = []): Response
+    {
+        return json(array_merge(['ok' => true], $data));
+    }
+
+    protected function fail(string $msg, int $code = 200): Response
+    {
+        return json(['ok' => false, 'msg' => $msg], $code);
+    }
+
+    protected function adminId(): int
+    {
+        return AdminAuthService::currentId() ?? 0;
+    }
+
+    protected function audit(string $kind, string $message, bool $ok = true): void
+    {
+        AdminAuthService::log($this->adminId(), $kind, $message, $ok);
+    }
+
+    private function safeCount(callable $fn): int
+    {
+        try {
+            return (int) $fn();
+        } catch (\Throwable $e) {
+            return 0;
         }
-        return $admin;
-    }
-
-    /** lib 层的 flash/csrf/session_regenerate_id 依赖原生会话激活；TP 懒启动时手动开启 */
-    protected function ensureSession(): void
-    {
-        if (session_status() !== PHP_SESSION_ACTIVE) {
-            session_start();
-        }
-    }
-
-    protected function layout(string $tpl, array $data, string $title): Response
-    {
-        $data['adminName'] = current_admin()['name'] ?? '';
-        $data['pageLabel'] = $title;
-        $data['flash'] = flash();
-        $data['pendingCount'] = (int) sdb()->query("SELECT COUNT(*) FROM submissions WHERE status = 'pending'")->fetchColumn();
-        $data['openReports'] = (int) sdb()->query("SELECT COUNT(*) FROM reports WHERE status = 'open'")->fetchColumn();
-        $content = render_view('admin/r_' . $tpl, $data);
-        $data['content'] = $content;
-        return Response::create(render_view('admin/layout', $data), 'html');
-    }
-
-    protected function go(string $path): Response
-    {
-        return redirect($path);
     }
 }
