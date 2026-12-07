@@ -23,7 +23,7 @@ WEB = ROOT / "web"
 
 # 目录整体跳过：storage 是运行时产物，node_modules 是 Tailwind 构建依赖
 # （public/assets/app.css 已经是编译好的成品，服务器上不需要再 build）
-SKIP_DIRS = {"storage", "node_modules"}
+SKIP_DIRS = {"storage", "node_modules", "runtime"}
 # 单文件跳过
 #   config.local.php  含本机代理等环境相关配置，不该带到服务器
 #   test_*.php        测试脚本，不是运行必需
