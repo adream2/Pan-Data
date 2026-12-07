@@ -10,5 +10,6 @@ return [
         'crawl'           => app\command\Crawl::class,
         'backup:db'       => app\command\Backup::class,
         'reset:password'  => app\command\ResetPassword::class,
+        'diagnose'        => app\command\Diagnose::class,
     ],
 ];
