@@ -20,3 +20,4 @@ Thumbs.db
 /runtime/
 /lib/config.local.php
 .env.*
+node_modules/
