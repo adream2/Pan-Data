@@ -3,7 +3,7 @@
     "@tailwindcss/cli": "^4.3.3",
     "tailwindcss": "^4.3.3"
   },
-  "name": "pansou-web",
+  "name": "pansou-web2",
   "private": true,
   "description": "盘搜前端样式构建（Tailwind CSS 4）",
   "scripts": {

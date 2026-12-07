@@ -6,3 +6,4 @@ data/
 .workbuddy/
 .env.mtproto
 .env
+/vendor/
