@@ -46,7 +46,8 @@
             "lib/stats.php",
             "lib/stats_v3.php",
             "lib/ui.php",
-            "lib/admin_extra.php"
+            "lib/admin_extra.php",
+            "lib/installer.php"
         ],
         "psr-4": {
             "app\\": "app"

@@ -7,6 +7,8 @@ $ac = '\\app\\controller\\admin\\';
 
 /* ---------------- 前台（URL 结构沿用已验证的形态） ---------------- */
 Route::get('/', $ic . 'Index@home');
+Route::get('install', $ic . 'Install@index');   // 安装向导（POST 同入口；ajax=import 分批导数）
+Route::post('install', $ic . 'Install@index');
 Route::get('search', $ic . 'Index@search');
 Route::get('s/:id', $ic . 'Index@detail')->pattern(['id' => '[A-Za-z0-9_-]+']);
 Route::get('detail', $ic . 'Index@detail301'); // 旧链接 301 兜底
