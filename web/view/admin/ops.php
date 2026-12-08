@@ -3,7 +3,7 @@
  * 可视化运维中心
  * @var array $diag @var array $urls @var array $backups @var array $keyStatus
  * @var string $driver @var bool $promoOpen @var array $logs
- * @var array $pantry @var string $webmasterIp @var string $myIp
+ * @var array $pantry @var string $webmasterIp @var string $myIp @var string $errorLog
  */
 $cards = [
     ['transfer', '处理拉新队列', '消费待转存任务，生成 1 天分享链接。有人访问时已自动执行，这里是手动补跑', '立即处理', 'blue'],
@@ -39,6 +39,14 @@ $cards = [
         <?php endforeach; ?>
     </div>
 </section>
+
+<?php if ($errorLog !== ''): ?>
+<section class="mt-6 rounded-lg border border-rose-200 bg-rose-50/50 p-5">
+    <h2 class="text-sm font-semibold text-rose-700">最近一次维护异常</h2>
+    <p class="mt-1 text-xs text-rose-600">这里是从 storage/logs/ops_error.log 读出的完整异常；同步失败时先看这段。</p>
+    <pre class="mt-3 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded bg-white p-3 text-xs text-slate-700"><?= e($errorLog) ?></pre>
+</section>
+<?php endif; ?>
 
 <section class="mt-6 rounded-lg border border-slate-200 bg-white p-5">
     <div class="flex flex-wrap items-start justify-between gap-3">

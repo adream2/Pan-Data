@@ -108,9 +108,15 @@ function post(url, data, cb, err) {
       var j;
       try { j = JSON.parse(t); }
       catch (e) {
-        // 服务器返回 HTML 错误页（超时/500/网关），剥掉标签给可读提示
-        var plain = t.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-        throw new Error('服务器返回错误页（HTTP ' + r.status + '）：' + plain.slice(0, 200));
+        // 服务器返回 HTML 错误页（ThinkPHP 异常/超时/网关），先去掉 style/script 再剥标签。
+        // 不去掉 style 的话前 200 字全是 CSS，真正的错误信息根本看不到。
+        var plain = t.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ')
+          .replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n')
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+          .replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/&amp;/g, '&')
+          .replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+        throw new Error('服务器返回错误页（HTTP ' + r.status + '）：' + plain.slice(0, 500));
       }
       if (!r.ok && !j) throw new Error('HTTP ' + r.status);
       return j;

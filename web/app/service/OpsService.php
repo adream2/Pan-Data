@@ -47,6 +47,18 @@ class OpsService
         return ['ok' => true, 'msg' => '已切换到' . $label . '，立即生效，无需重启', 'mode' => $mode];
     }
 
+    /** 最近一次维护任务异常（Ops::run 写入），直接在网页里看，不用登录服务器 */
+    public function lastErrorLog(): string
+    {
+        $file = storage_path('logs/ops_error.log');
+        if (!is_file($file)) return '';
+        $raw = (string) file_get_contents($file);
+        $tail = substr($raw, -4000);
+        $pos = strrpos($tail, '[');
+        if ($pos !== false) $tail = substr($tail, $pos);
+        return trim($tail);
+    }
+
     /** 部署自检，逻辑与 diagnose 命令保持一致，但输出给网页渲染 */
     public function diagnose(): array
     {

@@ -21,6 +21,7 @@ class Ops extends AdminBase
         $svc = new OpsService();
         return $this->render('admin/ops', '运维中心', [
             'diag' => $svc->diagnose(),
+            'errorLog' => $svc->lastErrorLog(),
             'urls' => $svc->cronUrls(),
             'backups' => $svc->backups(),
             'keyStatus' => $svc->keyStatus(),
@@ -56,6 +57,19 @@ class Ops extends AdminBase
             return $this->ok(['msg' => $r['msg'], 'result' => $r]);
         } catch (\Throwable $e) {
             $msg = mb_substr($e->getMessage(), 0, 200);
+            // 500 页在前端只会露出一截 CSS；完整异常写本地文件，1Panel 里直接看。
+            try {
+                $dir = storage_path('logs');
+                if (!is_dir($dir)) @mkdir($dir, 0775, true);
+                $line = sprintf(
+                    "[%s] task=%s\n%s\n%s:%d\n%s\n\n",
+                    date('Y-m-d H:i:s'), $task, $msg,
+                    $e->getFile(), $e->getLine(),
+                    mb_substr($e->getTraceAsString(), 0, 4000)
+                );
+                @file_put_contents($dir . '/ops_error.log', $line, FILE_APPEND | LOCK_EX);
+            } catch (\Throwable $ignore) {
+            }
             $this->audit('ops', $task . ' 失败：' . $msg, false);
             return $this->fail($msg);
         }
