@@ -148,9 +148,7 @@ class Ops extends AdminBase
         $name = (string) request()->get('name', '');
         $path = (new OpsService())->backupPath($name);
         if ($path === null) return response('文件不存在', 404)->contentType('text/plain');
-        return response((string) file_get_contents($path), 200, [
-            'Content-Type' => 'application/octet-stream',
-            'Content-Disposition' => 'attachment; filename="' . basename($path) . '"',
-        ]);
+        // 备份动辄几百 MB，file_get_contents 会直接撑爆 PHP 内存并返回 500；改用流式文件响应。
+        return download($path, basename($path));
     }
 }

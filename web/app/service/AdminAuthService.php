@@ -71,8 +71,9 @@ class AdminAuthService
 
     public static function clearCookie(): void
     {
-        if (headers_sent()) return;
-        setcookie(self::COOKIE, '', ['expires' => time() - 3600, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax']);
+        // 原生 setcookie 在框架已开始输出时会被 headers_sent() 挡掉，导致退出登录后仍能访问后台。
+        // 走 ThinkPHP Cookie 门面，由响应对象统一写 Set-Cookie。
+        \think\facade\Cookie::delete(self::COOKIE, ['path' => '/', 'httponly' => true, 'samesite' => 'Lax']);
     }
 
     public static function csrfToken(): string

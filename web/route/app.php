@@ -52,9 +52,10 @@ Route::get('robots.txt', $ic . 'Robots@index');
 Route::get('llms.txt', $ic . 'Geo@llms');
 
 // 后台（统一 AdminAuth 中间件，登录页除外）
-Route::get('admin/login', $ic . 'admin\Login@index');
+// 子路由放前面，避免被非完全匹配的 /admin/login 抢走
 Route::post('admin/login/do', $ic . 'admin\Login@doLogin');
 Route::get('admin/login/out', $ic . 'admin\Login@logout');
+Route::get('admin/login', $ic . 'admin\Login@index');
 
 Route::group('admin', function () use ($ic) {
     Route::get('/', $ic . 'admin\Dashboard@index');
@@ -73,8 +74,9 @@ Route::group('admin', function () use ($ic) {
     Route::post('resource/switchSource', $ic . 'admin\Resource@switchSource');
     Route::post('resource/addPromo', $ic . 'admin\Resource@addPromo');
 
-    Route::get('submit', $ic . 'admin\Submit@index');
+    // 子路由放前面，避免 ThinkPHP 默认非完全匹配时被父路由 /submit 抢走
     Route::get('submit/words', $ic . 'admin\Submit@words');
+    Route::get('submit', $ic . 'admin\Submit@index');
     Route::post('submit/approve', $ic . 'admin\Submit@approve');
     Route::post('submit/reject', $ic . 'admin\Submit@reject');
     Route::post('submit/batchDelete', $ic . 'admin\Submit@batchDelete');
@@ -87,8 +89,8 @@ Route::group('admin', function () use ($ic) {
     Route::post('feedback/ignore', $ic . 'admin\Feedback@ignore');
 
     // 统计报表
-    Route::get('analytics', $ic . 'admin\Analytics@index');
     Route::get('analytics/export', $ic . 'admin\Analytics@export');
+    Route::get('analytics', $ic . 'admin\Analytics@index');
 
     // 运维
     Route::get('log', $ic . 'admin\Log@index');
@@ -130,8 +132,8 @@ Route::group('admin', function () use ($ic) {
     Route::post('promo/retry', $ic . 'admin\Promo@retry');
     Route::post('promo/cancel', $ic . 'admin\Promo@cancel');
 
-    Route::get('transfer', $ic . 'admin\Transfer@index');
     Route::get('transfer/export', $ic . 'admin\Transfer@export');
+    Route::get('transfer', $ic . 'admin\Transfer@index');
 })->middleware(\app\middleware\AdminAuth::class);
 
 Route::miss(function () {

@@ -52,7 +52,7 @@ class Feed
             . '<Url type="text/html" method="get" template="' . xe(SeoService::url('/search?q={searchTerms}')) . '"/>'
             . '<Url type="application/json" method="get" template="' . xe(SeoService::url('/api/search?q={searchTerms}')) . '"/>'
             . '</OpenSearchDescription>';
-        return response($xml)->contentType('application/opensearchdescription+xml; charset=utf-8');
+        return response($xml)->contentType('application/opensearchdescription+xml');
     }
 
     private function output(string $title, string $link, string $desc, array $rows, string $self): Response
@@ -72,7 +72,7 @@ class Feed
                 . '<feed xmlns="http://www.w3.org/2005/Atom"><title>' . xe($title) . '</title>'
                 . '<id>' . xe($base . $self) . '</id><link href="' . xe($base . $self) . '"/>'
                 . '<updated>' . xe($last) . '</updated>' . $items . '</feed>';
-            return response($xml)->contentType('application/atom+xml; charset=utf-8');
+            return response($xml)->contentType('application/atom+xml');
         }
         $items = '';
         foreach ($rows as $r) {
@@ -86,6 +86,6 @@ class Feed
             . '<rss version="2.0"><channel><title>' . xe($title) . '</title><link>' . xe($link) . '</link>'
             . '<description>' . xe($desc) . '</description><language>zh-CN</language>'
             . '<lastBuildDate>' . xe($last) . '</lastBuildDate>' . $items . '</channel></rss>';
-        return response($xml)->contentType('application/rss+xml; charset=utf-8');
+        return response($xml)->contentType('application/rss+xml');
     }
 }

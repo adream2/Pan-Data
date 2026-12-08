@@ -12,7 +12,7 @@ class Robots
     {
         $custom = trim((string) setting('seo.robots_txt', ''));
         if ($custom !== '') {
-            return response($custom . "\n")->contentType('text/plain; charset=utf-8');
+            return response($custom . "\n")->contentType('text/plain');
         }
         $base = SeoService::url('');
         $lines = [
@@ -34,6 +34,6 @@ class Robots
         if ((string) setting('seo.sitemap_enable', '1') === '1') {
             $lines[] = 'Sitemap: ' . $base . 'sitemap.xml';
         }
-        return response(implode("\n", $lines) . "\n")->contentType('text/plain; charset=utf-8');
+        return response(implode("\n", $lines) . "\n")->contentType('text/plain');
     }
 }

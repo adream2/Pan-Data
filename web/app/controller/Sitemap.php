@@ -22,7 +22,7 @@ class Sitemap
             $xml .= '<sitemap><loc>' . xe($base . 'sitemap-res-' . $i . '.xml') . '</loc></sitemap>';
         }
         $xml .= '</sitemapindex>';
-        return response($xml)->contentType('application/xml; charset=utf-8');
+        return response($xml)->contentType('application/xml');
     }
 
     public function core(): Response
@@ -38,7 +38,7 @@ class Sitemap
                 . '<priority>' . ($p === '/' ? '1.0' : '0.7') . '</priority></url>';
         }
         $xml .= '</urlset>';
-        return response($xml)->contentType('application/xml; charset=utf-8');
+        return response($xml)->contentType('application/xml');
     }
 
     public function res(string $n = '1'): Response
@@ -58,6 +58,6 @@ class Sitemap
                 . '<changefreq>weekly</changefreq><priority>0.6</priority></url>';
         }
         $xml .= '</urlset>';
-        return response($xml)->contentType('application/xml; charset=utf-8');
+        return response($xml)->contentType('application/xml');
     }
 }

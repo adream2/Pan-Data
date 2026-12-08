@@ -13,6 +13,6 @@ class Geo
         $body = (string) setting('geo.llms_enable', '1') === '1'
             ? GeoService::llms()
             : "# Disallowed\n\nllms.txt is disabled on this site.\n";
-        return response($body)->contentType('text/plain; charset=utf-8');
+        return response($body)->contentType('text/plain');
     }
 }

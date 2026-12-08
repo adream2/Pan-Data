@@ -46,7 +46,7 @@ class Sync extends AdminBase
             $r = $svc->importBatch($n);
             return $this->ok([
                 'done' => (bool) ($r['done'] ?? false),
-                'msg' => (string) ($r['message'] ?? ''),
+                'msg' => (string) ($r['progress'] ?? $r['message'] ?? ''),
                 'n' => $n,
             ]);
         } catch (\Throwable $e) {
