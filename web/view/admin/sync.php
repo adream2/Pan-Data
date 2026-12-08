@@ -39,11 +39,12 @@
         <div>
             <h2 class="text-sm font-semibold">定时在线同步（推荐）</h2>
             <p class="mt-1 text-xs text-slate-600">强制从 GitHub 仓库拉取最新数据，忽略本地种子。系统按生成时间自动判断哪些分片有变化，只拉变化的部分，按 id 幂等更新。</p>
-            <p class="mt-2 text-xs text-slate-500">已在「运维中心 → 自动任务」生成 <code class="rounded bg-white px-1">数据同步</code> 链接，在 1Panel 计划任务里粘贴即可全自动。<strong>同步频率完全由你在 cron 里决定</strong>（数据源更新不频繁，建议每 2 小时或更长一次即可）；每次触发会把变化的分片一次拉完。也可点右侧按钮立即执行一次。</p>
+            <p class="mt-2 text-xs text-slate-500">已在「运维中心 → 自动任务」生成 <code class="rounded bg-white px-1">数据同步</code> 链接与循环脚本，在 1Panel 计划任务里粘贴即可全自动。<strong>同步频率完全由你在 cron 里决定</strong>（数据源更新不频繁，建议每 2 小时或更长一次即可）。为避免单次请求超时，每轮只拉一批分片（默认 8 个），多轮自动追平；右侧按钮会循环调用直到全部完成并显示进度。</p>
         </div>
         <button id="onlineSyncBtn" class="rounded bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700">立即在线同步</button>
     </div>
     <div id="onlineSyncMsg" class="mt-3 hidden rounded px-3 py-2 text-sm"></div>
+    <div class="mt-3 h-1.5 w-full rounded-full bg-slate-100"><div id="onlineSyncBar" class="h-1.5 rounded-full bg-blue-500 transition-all" style="width:0%"></div></div>
 </section>
 
 <div class="mt-6 grid gap-6 lg:grid-cols-2">
@@ -84,21 +85,40 @@
   var obtn = document.getElementById('onlineSyncBtn');
   var omsg = document.getElementById('onlineSyncMsg');
   if (!obtn) return;
+  var bar = document.getElementById('onlineSyncBar');
   obtn.addEventListener('click', function () {
-    if (!confirm('立即从 GitHub 在线同步？首次或数据变化较多时可能需要几分钟。')) return;
+    if (!confirm('从 GitHub 在线同步？系统会自动分批拉取，直到全部追平（变化多时可能需要几分钟）。')) return;
     obtn.disabled = true;
-    omsg.textContent = '正在拉取 GitHub 最新数据，请稍候…';
     omsg.className = 'mt-3 rounded bg-slate-50 px-3 py-2 text-sm text-slate-500';
     omsg.classList.remove('hidden');
-    post('/admin/ops/run', {task: 'sync'}, function (j) {
-      omsg.textContent = j.msg || '同步完成';
-      omsg.className = 'mt-3 rounded bg-emerald-50 px-3 py-2 text-sm text-emerald-700';
-      obtn.disabled = false;
-    }, function (j) {
-      omsg.textContent = j.msg || '同步失败';
-      omsg.className = 'mt-3 rounded bg-rose-50 px-3 py-2 text-sm text-rose-700';
-      obtn.disabled = false;
-    });
+    bar.style.width = '0%';
+    var round = 0, total = 0, done = 0;
+    function next() {
+      round++;
+      omsg.textContent = '正在拉取第 ' + round + ' 批' + (total ? '（共 ' + total + ' 个变化分片）' : '') + '…';
+      bar.style.width = Math.min(95, (round * 7)) + '%';
+      post('/admin/ops/run', {task: 'sync'}, function (j) {
+        var res = j.result || {};
+        total = total || (parseInt(res.todo_total, 10) || 0);
+        var left = parseInt(res.remaining, 10) || 0;
+        done = total ? (total - left) : round;
+        if (left > 0) {
+          omsg.textContent = '已同步 ' + done + ' / ' + total + ' 个分片，还剩 ' + left + ' 个，继续…';
+          bar.style.width = Math.min(95, (total ? (done / total * 100) : (round * 7))) + '%';
+          return next();
+        }
+        bar.style.width = '100%';
+        omsg.textContent = j.msg || '同步完成';
+        omsg.className = 'mt-3 rounded bg-emerald-50 px-3 py-2 text-sm text-emerald-700';
+        obtn.disabled = false;
+      }, function (j) {
+        bar.style.width = '0%';
+        omsg.textContent = (j && j.msg) || '同步失败';
+        omsg.className = 'mt-3 rounded bg-rose-50 px-3 py-2 text-sm text-rose-700';
+        obtn.disabled = false;
+      });
+    }
+    next();
   });
 })();
 function loop(n) {

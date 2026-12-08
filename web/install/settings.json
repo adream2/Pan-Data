@@ -65,7 +65,7 @@
     "repo_proxy": "",
     "repo_token": "",
     "repo_timeout": "300",
-    "sync_max_shards": "0",
+    "sync_max_shards": "8",
     "github_repo": "adream2/Pan-Data",
     "github_token": ""
   },

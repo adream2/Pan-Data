@@ -103,9 +103,21 @@ function post(url, data, cb, err) {
     method: 'POST',
     headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest'},
     body: new URLSearchParams(Object.assign({csrf_token: window.CSRF}, data || {}))
-  }).then(function (r) { return r.json(); }).then(function (j) {
+  }).then(function (r) {
+    return r.text().then(function (t) {
+      var j;
+      try { j = JSON.parse(t); }
+      catch (e) {
+        // 服务器返回 HTML 错误页（超时/500/网关），剥掉标签给可读提示
+        var plain = t.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        throw new Error('服务器返回错误页（HTTP ' + r.status + '）：' + plain.slice(0, 200));
+      }
+      if (!r.ok && !j) throw new Error('HTTP ' + r.status);
+      return j;
+    });
+  }).then(function (j) {
     if (j && j.ok) { if (cb) cb(j); } else if (err) err(j); else alert(j && j.msg ? j.msg : '操作失败');
-  }).catch(function (e) { if (err) err({msg: String(e)}); else alert('网络错误'); });
+  }).catch(function (e) { if (err) err({msg: String(e && e.message ? e.message : e)}); else alert('网络错误：' + (e && e.message ? e.message : e)); });
 }
 </script>
 </body>

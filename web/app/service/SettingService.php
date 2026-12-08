@@ -75,7 +75,7 @@ class SettingService
             'repo_proxy' => ['代理地址', 'text', '如 http://127.0.0.1:7890，留空直连'],
             'repo_token' => ['数据仓 Token', 'password', '仅读取仓库用'],
             'repo_timeout' => ['超时（秒）', 'number'],
-            'sync_max_shards' => ['每轮同步分片数', 'number', '0=一次拉完所有变化分片（推荐）；仅当服务器对单次请求有时长限制时调小'],
+            'sync_max_shards' => ['每轮同步分片数', 'number', '默认 8。每轮 cron 只拉这么多分片，多次自动续传；调大更快但可能触发 FPM 超时'],
             'github_repo' => ['采集仓库', 'text', '用于触发 GitHub Actions'],
             'github_token' => ['Actions Token', 'password', '需 actions:write 权限'],
         ]],

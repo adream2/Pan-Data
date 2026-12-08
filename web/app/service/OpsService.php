@@ -139,13 +139,19 @@ class OpsService
                 return ['ok' => true, 'msg' => "自动选品：新增 {$r['added']} 条，跳过 {$r['skipped']} 条（近 {$days} 天热度 Top {$top}）"];
 
             case 'sync':
-                // 频率完全由 cron 决定；每次触发把变化的分片一次拉完（0=不限）。
-                // 若服务器对单次请求有时长限制，可在「数据源设置 → 每轮同步分片数」调小分批。
-                $max = max(0, min(100, (int) setting('source.sync_max_shards', '0')));
+                // 每轮只拉 N 个分片（默认 8），多次触发自动续传：
+                // 已追平的分片记录在 sync_state.json，下次跳过；剩余数由 remaining 返回。
+                // cron 循环调用或在后台点「立即在线同步」即可全量追平，单次请求不会超时。
+                $cfg = (int) setting('source.sync_max_shards', 8);
+                $max = $cfg < 1 ? 8 : min(100, $cfg);  // 旧库存 0=一次拉完，兼容为 8 分批
                 $r = (new ImportService())->forceOnline()->sync($max, false);
+                $left = (int) ($r['remaining'] ?? 0);
                 return [
                     'ok' => (bool) $r['ok'],
-                    'msg' => '在线同步：' . $r['message'],
+                    'msg' => '在线同步：' . $r['message'] . ($left > 0 ? "（还剩 {$left} 个分片待追平）" : '（已全部追平）'),
+                    'remaining' => $left,
+                    'todo_total' => (int) ($r['todo_total'] ?? 0),
+                    'done' => $left === 0,
                 ];
 
             case 'daily':
@@ -364,12 +370,18 @@ class OpsService
         ];
         $urls = [];
         foreach ($plan as $task => [$freq, $tag]) {
+            $url = $base . '/cron/run?token=' . $token . '&task=' . $task;
             $urls[] = [
                 'task' => $task,
                 'label' => self::TASK_LABELS[$task],
                 'freq' => $freq,
                 'tag' => $tag,
-                'url' => $base . '/cron/run?token=' . $token . '&task=' . $task,
+                'url' => $url,
+                // 数据同步分批跑：URL 请求类型每次只拉一批，需多次触发。
+                // 给出循环脚本，1Panel 选「执行脚本」类型一次追平全部变化分片。
+                'script' => $task === 'sync'
+                    ? 'for i in $(seq 1 20); do curl -s "' . $url . '" > /dev/null 2>&1 || break; done'
+                    : '',
             ];
         }
         return $urls;

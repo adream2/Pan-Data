@@ -91,8 +91,8 @@ $cards = [
         </div>
         <ol class="mt-3 list-decimal space-y-1 pl-5 text-xs text-slate-500">
             <li>进入 1Panel → 计划任务 → 新建任务</li>
-            <li>任务类型选「URL 请求」，执行周期按右侧频率填写</li>
-            <li>URL 栏粘贴对应链接，保存并启用（数据同步必配，队列可选）</li>
+            <li>数据同步：任务类型选「执行脚本」，粘贴下方循环脚本（一次追平全部分片）；或选「URL 请求」每 2 小时触发一次，每次拉一批、多轮自动追平</li>
+            <li>队列兜底：任务类型选「URL 请求」，粘贴对应链接，保存并启用</li>
         </ol>
         <div class="mt-4 space-y-3">
             <?php foreach ($urls as $u): ?>
@@ -105,6 +105,13 @@ $cards = [
                         <input readonly value="<?= e($u['url']) ?>" class="min-w-0 flex-1 rounded border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs text-slate-600">
                         <button data-copy="<?= e($u['url']) ?>" class="shrink-0 rounded bg-blue-600 px-3 py-1.5 text-xs text-white hover:bg-blue-700">复制</button>
                     </div>
+                    <?php if (!empty($u['script'])): ?>
+                        <p class="mt-2 text-xs text-slate-500">分批同步：每次只拉一批（默认 8 个分片），一次请求不会超时。想一次跑完全部变化分片，1Panel 选「执行脚本」类型，粘贴下面脚本（循环 20 轮自动追平）：</p>
+                        <div class="mt-1 flex gap-2">
+                            <input readonly value="<?= e($u['script']) ?>" class="min-w-0 flex-1 rounded border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs text-slate-600">
+                            <button data-copy="<?= e($u['script']) ?>" class="shrink-0 rounded border border-slate-300 px-3 py-1.5 text-xs hover:bg-slate-50">复制</button>
+                        </div>
+                    <?php endif; ?>
                 </div>
             <?php endforeach; ?>
         </div>

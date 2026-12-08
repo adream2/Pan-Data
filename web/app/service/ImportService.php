@@ -373,7 +373,7 @@ class ImportService
     public function sync(int $maxShards = 0, bool $force = false): array
     {
         $out = ['ok' => true, 'insert' => 0, 'update' => 0, 'same' => 0, 'skip' => 0,
-            'total' => 0, 'shards' => [], 'message' => ''];
+            'total' => 0, 'shards' => [], 'message' => '', 'todo_total' => 0, 'remaining' => 0];
 
         $lock = fopen(storage_path('sync.lock'), 'c');
         if ($lock === false || !flock($lock, LOCK_EX | LOCK_NB)) {
@@ -425,9 +425,11 @@ class ImportService
                 }
             }
 
+            $todoTotal = count($todo);
             if ($maxShards > 0) {
                 $todo = array_slice($todo, 0, $maxShards, true);
             }
+            $out['todo_total'] = $todoTotal;
             foreach ($todo as $id => $cur) {
                 $payload = $this->fetchJson('shards/' . $id . '.json');
                 if ($payload === null) {
@@ -447,6 +449,8 @@ class ImportService
             }
             $state['last_run'] = now_utc();
             $this->saveState($state);
+            // 剩余待追平分片数（本轮已处理的从 out.shards 可知）
+            $out['remaining'] = max(0, $todoTotal - count($out['shards']));
 
             $lines = [];
             if ($out['message'] !== '') $lines[] = rtrim($out['message'], "\n");
