@@ -81,6 +81,20 @@ class ImportService
         return $v !== '' && $v !== null ? (string) $v : $default;
     }
 
+    /**
+     * 大分片即使改成分流解析，raw 正文仍可能几十 MB。
+     * 线上 FPM 常是 128M，这里在允许范围内自行抬到 256M，不要求老板改面板。
+     */
+    private function raiseMemoryLimit(): void
+    {
+        $cur = trim((string) ini_get('memory_limit'));
+        if ($cur === '' || $cur === '-1') return;
+        $n = (int) $cur;
+        $unit = strtolower(substr($cur, -1));
+        $mb = $unit === 'g' ? $n * 1024 : ($unit === 'k' ? (int) ($n / 1024) : $n);
+        if ($mb < 256) @ini_set('memory_limit', '256M');
+    }
+
     // ---------- 拉取 ----------
 
     private function fetch(string $file): ?string
@@ -234,6 +248,63 @@ class ImportService
         return null;
     }
 
+    /**
+     * 逐条吐出 JSON 顶层 resources 数组里的对象，不做整包 json_decode。
+     * 线上最大分片 20MB / 2.4 万条，整包解码会撑爆 128M 的 FPM。
+     *
+     * @return \Generator<int, array|null>
+     */
+    private function yieldResources(string $json): \Generator
+    {
+        $key = strpos($json, '"resources"');
+        if ($key === false) return;
+        $open = strpos($json, '[', $key + 10);
+        if ($open === false) return;
+
+        $len = strlen($json);
+        $depth = 0;
+        $inStr = false;
+        $esc = false;
+        $start = null;
+        for ($i = $open + 1; $i < $len; $i++) {
+            $c = $json[$i];
+            if ($inStr) {
+                if ($esc) { $esc = false; continue; }
+                if ($c === '\\') { $esc = true; continue; }
+                if ($c === '"') $inStr = false;
+                continue;
+            }
+            if ($c === '"') { $inStr = true; continue; }
+            if ($c === '{') {
+                if ($depth === 0) $start = $i;
+                $depth++;
+                continue;
+            }
+            if ($c === '}') {
+                $depth--;
+                if ($depth === 0 && $start !== null) {
+                    yield json_decode(substr($json, $start, $i - $start + 1), true);
+                    $start = null;
+                }
+                continue;
+            }
+            // 顶层数组结束（不在任何资源对象内）
+            if ($c === ']' && $depth === 0) break;
+        }
+    }
+
+    /** 流式拉取并导入 resources/shards 文件；index.json 仍走 fetchJson */
+    private function importJsonStream(string $file, string $origin): ?array
+    {
+        $body = $this->fetch($file);
+        if ($body === null) return null;
+        if (strpos($body, '"resources"') === false) {
+            $this->lastError = '数据格式错误：' . $file . ' 不是合法 JSON';
+            return null;
+        }
+        return $this->importItems($this->yieldResources($body), $origin);
+    }
+
     // ---------- 状态 ----------
 
     public function state(): array
@@ -295,6 +366,7 @@ class ImportService
      */
     public function importBatch(int $n, bool $online = false): array
     {
+        $this->raiseMemoryLimit();
         if ($online) {
             $this->forceOnline = true;
         }
@@ -327,14 +399,13 @@ class ImportService
             return ['done' => true, 'file' => '', 'stat' => [], 'progress' => "数据导入完成，共 {$total} 条"];
         }
 
-        $payload = $this->fetchJson($file);
-        if ($payload === null) {
+        $stat = $this->importJsonStream($file, $origin);
+        if ($stat === null) {
             // 单个分片缺失不阻断安装，继续下一批；但把原因暴露给前端
             $label = $n === 0 ? '热文件' : $shards[$n - 1];
             return ['done' => false, 'file' => $file, 'stat' => [],
                 'progress' => "{$label} 拉取失败（" . ($this->lastError() ?: '原因未知') . '），跳过'];
         }
-        $stat = $this->importPayload($payload, $origin);
 
         // 进度快照：必须写 index 里的实际 resources/bytes，不能用 insert+same、bytes=0。
         // 否则之后每轮在线同步都会误判「分片有变化」而重复下载（原 web 方案踩过这个坑）。
@@ -372,6 +443,7 @@ class ImportService
      */
     public function sync(int $maxShards = 0, bool $force = false): array
     {
+        $this->raiseMemoryLimit();
         $out = ['ok' => true, 'insert' => 0, 'update' => 0, 'same' => 0, 'skip' => 0,
             'total' => 0, 'shards' => [], 'message' => '', 'todo_total' => 0, 'remaining' => 0];
 
@@ -414,12 +486,11 @@ class ImportService
             }
 
             if ($hotChanged || $force) {
-                $payload = $this->fetchJson('resources.json');
-                if ($payload === null) {
+                $st = $this->importJsonStream('resources.json', 'repo');
+                if ($st === null) {
                     $out['ok'] = false;
                     $out['message'] .= '热文件拉取失败：' . ($this->lastError() ?: '原因未知') . "\n";
                 } else {
-                    $st = $this->importPayload($payload, 'repo');
                     $this->merge($out, $st);
                     $state['hot_bytes'] = $hotBytes;
                 }
@@ -431,14 +502,13 @@ class ImportService
             }
             $out['todo_total'] = $todoTotal;
             foreach ($todo as $id => $cur) {
-                $payload = $this->fetchJson('shards/' . $id . '.json');
-                if ($payload === null) {
+                $st = $this->importJsonStream('shards/' . $id . '.json', 'shard:' . $id);
+                if ($st === null) {
                     // 失败的分片不写状态，下次自动重试（原 web 方案同款）
                     $out['ok'] = false;
                     $out['message'] .= "分片 {$id} 拉取失败：" . ($this->lastError() ?: '原因未知') . "\n";
                     continue;
                 }
-                $st = $this->importPayload($payload, 'shard:' . $id);
                 $this->merge($out, $st);
                 $out['shards'][] = $id;
                 $state['shards'][$id] = $cur;
@@ -476,33 +546,45 @@ class ImportService
         }
     }
 
-    /** 幂等批量导入，每 500 条一个事务 */
+    /** 兼容入口：整包payload（小文件/调用方仍可能用） */
     public function importPayload(array $payload, string $origin, bool $fast = false): array
     {
-        $items = $payload['resources'] ?? [];
-        $st = ['insert' => 0, 'update' => 0, 'same' => 0, 'skip' => 0, 'total' => count($items)];
-        // 全类统一用 SqlTrait 的单一 PDO 连接（已设 busy_timeout=15s）。
-        // 之前用 Db::connect()->getPdo() 会另开一个 ORM 连接，与本类其它查询互锁，
-        // 首次批量导入 7000+ 条时必报 "database is locked"。
-        $pdo = $this->pdo();
-        $batch = 500;
-        for ($off = 0; $off < count($items); $off += $batch) {
-            $pdo->beginTransaction();
-            try {
-                foreach (array_slice($items, $off, $batch) as $item) {
-                    if (!is_array($item)) {
-                        $st['skip']++;
-                        continue;
-                    }
-                    $st[$this->upsert($pdo, $item, $origin, $fast)]++;
-                }
-                $pdo->commit();
-            } catch (\Throwable $e) {
-                $pdo->rollBack();
-                throw $e;
-            }
+        return $this->importItems($payload['resources'] ?? [], $origin, $fast);
+    }
+
+    /** 幂等批量导入，每 500 条一个事务；接受 Generator，避免整包数组占内存 */
+    private function importItems(iterable $items, string $origin, bool $fast = false): array
+    {
+        $st = ['insert' => 0, 'update' => 0, 'same' => 0, 'skip' => 0, 'total' => 0];
+        $batch = [];
+        foreach ($items as $item) {
+            $st['total']++;
+            $batch[] = $item;
+            if (count($batch) >= 500) $this->flushBatch($batch, $origin, $fast, $st);
         }
+        if ($batch !== []) $this->flushBatch($batch, $origin, $fast, $st);
         return $st;
+    }
+
+    /** 全类统一用 SqlTrait 的单一 PDO 连接（已设 busy_timeout=15s） */
+    private function flushBatch(array &$batch, string $origin, bool $fast, array &$st): void
+    {
+        $pdo = $this->pdo();
+        $pdo->beginTransaction();
+        try {
+            foreach ($batch as $item) {
+                if (!is_array($item)) {
+                    $st['skip']++;
+                    continue;
+                }
+                $st[$this->upsert($pdo, $item, $origin, $fast)]++;
+            }
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+        $batch = [];
     }
 
     private function upsert(PDO $pdo, array $r, string $origin, bool $fast): string
