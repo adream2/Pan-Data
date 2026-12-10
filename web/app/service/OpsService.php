@@ -81,6 +81,10 @@ class OpsService
             $add('FTS5 虚表', $fts > 0);
             $cnt = (int) $this->one('SELECT COUNT(*) c FROM resources')['c'];
             $add('资源数', $cnt > 0, (string) $cnt);
+            // WAL 决定并发写是否会互撞；恢复备份/重装后首次连接会自动切回。
+            $mode = strtolower((string) ($this->one('PRAGMA journal_mode')['journal_mode'] ?? ''));
+            $add('SQLite WAL 模式', $mode === 'wal',
+                $mode === 'wal' ? '' : "当前 {$mode}，同步时易报 database is locked；触发一次在线同步即可自动切换");
         } catch (\Throwable $e) {
             $add('数据库可查询', false, $e->getMessage());
         }
@@ -390,9 +394,19 @@ class OpsService
                 'tag' => $tag,
                 'url' => $url,
                 // 数据同步分批跑：URL 请求类型每次只拉一批，需多次触发。
-                // 给出循环脚本，1Panel 选「执行脚本」类型一次追平全部变化分片。
+                // 循环脚本 1Panel 选「执行脚本」类型，一次追平全部变化分片。
+                // 必须带浏览器 UA：Cloudflare 的 Bot 规则会拦 curl 默认 UA（表现为
+                // "Sorry, you have been blocked" 的 HTML，HTTP 403/1020）。
+                // 若站点套了 CF 且 WAF 按路径/查询串拦截，换 UA 也过不了——那种情况
+                // 改用运维中心的「CLI 直连脚本」，容器内 php think 不走 HTTP，彻底绕开 CF。
+                // 每轮打印响应+HTTP码，失败即停，面板任务日志里能直接看到原因。
                 'script' => $task === 'sync'
-                    ? 'for i in $(seq 1 20); do curl -s "' . $url . '" > /dev/null 2>&1 || break; done'
+                    ? 'UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"; for i in $(seq 1 20); do r=$(curl -sS -A "$UA" -H "Accept: application/json" -w "\nHTTP:%{http_code}\n" "' . $url . '" 2>&1); echo "--- round $i --- $r"; case "$r" in *\'\"remaining\":0\'*) break;; esac; case "$r" in *HTTP:200*) ;; *) break;; esac; done'
+                    : '',
+                // CLI 直连：容器内 php think，不经过 nginx/CF，站点套 Cloudflare 时用这条。
+                // 路径按 1Panel 约定（容器内 /www/sites/<域名>/index），容器名/域名按实际改。
+                'cli_script' => $task === 'sync'
+                    ? 'docker exec -u www-data PHP84 php /www/sites/pansou.lxzt.fun/index/think sync:run --max-shards=8 --catchup'
                     : '',
             ];
         }

@@ -533,6 +533,12 @@ class ImportService
                 // 计数失败不影响同步结果
             }
             $out['message'] = implode('；', $lines);
+        } catch (\Throwable $e) {
+            // 典型是并发写撞 SQLite 锁。带上已完成分片数，让下次cron从断点续传；
+            // 不要吞成「成功」，否则 1Panel 以为任务跑过了。
+            $out['ok'] = false;
+            $out['message'] = '同步中断：' . mb_substr($e->getMessage(), 0, 160)
+                . (($out['shards'] ?? []) !== [] ? '；已完成分片 ' . implode(',', $out['shards']) : '');
         } finally {
             fclose($lock);
         }

@@ -31,10 +31,22 @@ class Sync extends AdminBase
             'state' => $state,
             'indexInfo' => $idx,
             'counts' => $counts,
-            'lock' => is_file(storage_path('sync.lock')),
+            // 锁文件是 fopen('c') 常驻的，is_file 永远为 true；必须实际试探 flock 才知道有没有任务在跑
+            'lock' => $this->syncRunning(),
             'sourceError' => $err,
             'shardProgress' => ['local' => $localShards, 'remote' => $remoteShards],
         ]);
+    }
+
+    /** 试探同步锁是否被占用（试探完立即释放，不影响真实任务） */
+    private function syncRunning(): bool
+    {
+        $f = @fopen(storage_path('sync.lock'), 'c');
+        if ($f === false) return false;
+        $busy = !flock($f, LOCK_EX | LOCK_NB);
+        if (!$busy) flock($f, LOCK_UN);
+        fclose($f);
+        return $busy;
     }
 
     /** 分批增量同步，前端循环调用 */

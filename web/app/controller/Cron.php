@@ -29,7 +29,9 @@ class Cron
         try {
             $r = $svc->runTask($task);
             AdminAuthService::log(0, 'cron', OpsService::TASK_LABELS[$task] . '：' . $r['msg'], $r['ok']);
-            return json(array_merge(['ok' => true, 'task' => $task, 'time' => now_utc()], $r));
+            // 业务失败也返回非 2xx：1Panel「URL 请求」只看 HTTP 状态码，
+            // 全回 200 会让锁冲突/同步失败被误判成「任务跑成功了」。
+            return json(array_merge(['task' => $task, 'time' => now_utc()], $r), $r['ok'] ? 200 : 500);
         } catch (\Throwable $e) {
             $msg = mb_substr($e->getMessage(), 0, 200);
             AdminAuthService::log(0, 'cron', $task . ' 失败：' . $msg, false);

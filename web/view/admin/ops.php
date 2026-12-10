@@ -114,10 +114,17 @@ $cards = [
                         <button data-copy="<?= e($u['url']) ?>" class="shrink-0 rounded bg-blue-600 px-3 py-1.5 text-xs text-white hover:bg-blue-700">复制</button>
                     </div>
                     <?php if (!empty($u['script'])): ?>
-                        <p class="mt-2 text-xs text-slate-500">分批同步：每次只拉一批（默认 8 个分片），一次请求不会超时。想一次跑完全部变化分片，1Panel 选「执行脚本」类型，粘贴下面脚本（循环 20 轮自动追平）：</p>
+                        <p class="mt-2 text-xs text-slate-500">分批同步：每次只拉一批（默认 8 个分片），一次请求不会超时。下面的循环脚本已带浏览器 UA（Cloudflare 会拦 curl 默认 UA）：</p>
                         <div class="mt-1 flex gap-2">
                             <input readonly value="<?= e($u['script']) ?>" class="min-w-0 flex-1 rounded border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs text-slate-600">
                             <button data-copy="<?= e($u['script']) ?>" class="shrink-0 rounded border border-slate-300 px-3 py-1.5 text-xs hover:bg-slate-50">复制</button>
+                        </div>
+                        <p class="mt-2 text-xs text-slate-500">
+                            <span class="font-medium text-rose-700">站点套了 Cloudflare 请用这条 CLI 直连脚本</span>——容器内 php think 不经过 nginx/CF，一条命令内部循环追平全部变化分片。按实际改容器名（PHP84）与站点目录。
+                        </p>
+                        <div class="mt-1 flex gap-2">
+                            <input readonly value="<?= e($u['cli_script'] ?? '') ?>" class="min-w-0 flex-1 rounded border border-rose-200 bg-rose-50 px-2 py-1.5 text-xs text-rose-700">
+                            <button data-copy="<?= e($u['cli_script'] ?? '') ?>" class="shrink-0 rounded border border-rose-300 px-3 py-1.5 text-xs text-rose-700 hover:bg-rose-50">复制</button>
                         </div>
                     <?php endif; ?>
                 </div>
