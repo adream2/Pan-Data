@@ -40,11 +40,13 @@
     <button onclick="runAll()" class="rounded border border-blue-300 bg-white px-3 py-1.5 text-blue-700">批量执行队列</button>
     <button onclick="bulk('retry')" class="rounded border border-slate-300 bg-white px-3 py-1.5">重新排队</button>
     <button onclick="bulk('cancel')" class="rounded border border-rose-200 bg-white px-3 py-1.5 text-rose-600">取消</button>
+    <button onclick="bulk('batchDelete')" class="rounded border border-rose-300 bg-rose-50 px-3 py-1.5 text-rose-700">删除选中记录</button>
+    <button onclick="clearRecords()" class="rounded border border-rose-300 bg-rose-50 px-3 py-1.5 text-rose-700">清空当前筛选</button>
 </div>
 
 <div class="overflow-x-auto rounded-lg border border-slate-200 bg-white">
     <table class="w-full text-left text-sm">
-        <thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="w-10 px-3 py-2"></th><th class="px-3 py-2">ID</th><th class="px-3 py-2">资源</th><th class="px-3 py-2">账号</th><th class="px-3 py-2">状态</th><th class="px-3 py-2">分享链接</th><th class="px-3 py-2">错误信息</th></tr></thead>
+        <thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="w-10 px-3 py-2"><input type="checkbox" id="checkAll"></th><th class="px-3 py-2">ID</th><th class="px-3 py-2">资源</th><th class="px-3 py-2">账号</th><th class="px-3 py-2">状态</th><th class="px-3 py-2">分享链接</th><th class="px-3 py-2">错误信息</th></tr></thead>
         <tbody class="divide-y divide-slate-100">
             <?php foreach ($rows as $r): ?>
                 <tr>
@@ -73,11 +75,21 @@
 function bulk(what) {
   var ids = Array.from(document.querySelectorAll('.row-check:checked')).map(function (el) { return el.value; });
   if (!ids.length) return alert('请先选择任务');
+  if (what === 'batchDelete' && !confirm('确认删除选中的 ' + ids.length + ' 条记录？\n只清本地记录：不会删除网盘文件，也不会影响已生效的详情页链接。')) return;
   post('/admin/promo/' + what, {ids: ids.join(',')}, function (d) {
     if (d.msg) alert(d.msg);
     location.reload();
   });
 }
+function clearRecords() {
+  var labels = {'': '全部', pending: '待处理', processing: '处理中', active: '已生成', failed: '失败'};
+  var st = '<?= e($status) ?>';
+  if (!confirm('确认清空当前筛选（' + (labels[st] || st) + '）的 <?= (int) $total ?> 条记录？\n此操作不可恢复，只清本地记录：不会删除网盘文件，也不会影响已生效的详情页链接。')) return;
+  post('/admin/promo/clear', {status: st}, function (d) { alert(d.msg || '已清空'); location.reload(); });
+}
+document.getElementById('checkAll').addEventListener('change', function (e) {
+  document.querySelectorAll('.row-check').forEach(function (el) { el.checked = e.target.checked; });
+});
 function runAll() {
   if (!confirm('批量执行所有待处理任务？将按限流与冷却规则处理。')) return;
   post('/admin/promo/runAll', {}, function (d) { alert(d.msg || '已执行'); location.reload(); });

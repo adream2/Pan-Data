@@ -329,4 +329,28 @@ class TransferService
         StatsService::trackTransfer($id, 'success');
         return true;
     }
+
+    /**
+     * 删除选中的任务/记录（仅清本地 transfers 行）。
+     * 不影响详情页链接：有效链接存在 resources.promo_* 列，过期由展示层判断回退。
+     * 官方 API 不提供撤销/删除网盘文件能力，这里也不碰网盘。
+     */
+    public function deleteRecords(array $ids): int
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+        if ($ids === []) return 0;
+        $ph = implode(',', array_fill(0, count($ids), '?'));
+        return $this->exec("DELETE FROM transfers WHERE id IN ($ph)", $ids);
+    }
+
+    /** 按状态清空记录；$status=null 表示全部。返回删除条数。 */
+    public function clearRecords(?string $status): int
+    {
+        if ($status !== null && !in_array($status, ['pending', 'processing', 'active', 'failed'], true)) {
+            throw new \InvalidArgumentException('无效的状态筛选');
+        }
+        return $status === null
+            ? $this->exec('DELETE FROM transfers')
+            : $this->exec('DELETE FROM transfers WHERE status = ?', [$status]);
+    }
 }

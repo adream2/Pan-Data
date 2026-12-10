@@ -131,8 +131,12 @@ Route::group('admin', function () use ($ic) {
     Route::post('promo/runAll', $ic . 'admin\Promo@runAll');
     Route::post('promo/retry', $ic . 'admin\Promo@retry');
     Route::post('promo/cancel', $ic . 'admin\Promo@cancel');
+    Route::post('promo/batchDelete', $ic . 'admin\Promo@batchDelete');
+    Route::post('promo/clear', $ic . 'admin\Promo@clear');
 
     Route::get('transfer/export', $ic . 'admin\Transfer@export');
+    Route::post('transfer/batchDelete', $ic . 'admin\Transfer@batchDelete');
+    Route::post('transfer/clear', $ic . 'admin\Transfer@clear');
     Route::get('transfer', $ic . 'admin\Transfer@index');
 })->middleware(\app\middleware\AdminAuth::class);
 

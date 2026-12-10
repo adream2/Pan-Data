@@ -17,7 +17,8 @@ class Promo extends AdminBase
 
     public function index(): Response
     {
-        $status = (string) request()->get('status', '');
+        $statusRaw = (string) request()->get('status', '');
+        $status = in_array($statusRaw, ['pending', 'processing', 'active', 'failed'], true) ? $statusRaw : '';
         $page = max(1, (int) request()->get('page', 1));
         $per = 20;
         $where = $status !== '' ? 'WHERE t.status = ?' : '';
@@ -104,6 +105,30 @@ class Promo extends AdminBase
             array_merge([now_utc()], $ids));
         $this->audit('promo', '取消拉新任务 ' . count($ids) . ' 条');
         return $this->ok();
+    }
+
+    /** 批量删除选中记录：只清本地记录，不动网盘文件与资源上的有效链接 */
+    public function batchDelete(): Response
+    {
+        $ids = $this->postIds();
+        if ($ids === []) return $this->fail('未选择记录');
+        $n = (new TransferService())->deleteRecords($ids);
+        $this->audit('promo', "删除拉新记录 {$n} 条");
+        return $this->ok(['count' => $n, 'msg' => "已删除 {$n} 条记录"]);
+    }
+
+    /** 清空当前筛选下的全部记录 */
+    public function clear(): Response
+    {
+        $raw = (string) request()->post('status', '');
+        $status = $raw === '' ? null : $raw;
+        try {
+            $n = (new TransferService())->clearRecords($status);
+        } catch (\InvalidArgumentException $e) {
+            return $this->fail($e->getMessage());
+        }
+        $this->audit('promo', '清空拉新记录（筛选：' . ($status ?? '全部') . "）{$n} 条");
+        return $this->ok(['count' => $n, 'msg' => "已清空 {$n} 条记录"]);
     }
 
     private function postIds(): array
