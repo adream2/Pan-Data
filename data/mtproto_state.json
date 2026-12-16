@@ -2,20 +2,20 @@
   "freekecheng": {
     "last_id": 23465,
     "backfill_before": 2,
-    "scanned": 35,
+    "scanned": 0,
     "links": 0
   },
   "PanjClub": {
     "last_id": 13834,
     "backfill_before": 9,
-    "scanned": 10,
+    "scanned": 0,
     "links": 0
   },
   "Quark_Movies": {
     "last_id": 80956,
-    "backfill_before": 61448,
-    "scanned": 88,
-    "links": 37
+    "backfill_before": 61036,
+    "scanned": 400,
+    "links": 144
   },
   "yunpanbaidu": {
     "last_id": 135,
@@ -50,19 +50,19 @@
   "leoziyuan": {
     "last_id": 3333305,
     "backfill_before": 3082272,
-    "scanned": 800,
-    "links": 700
+    "scanned": 0,
+    "links": 0
   },
   "yunpan139": {
     "last_id": 3206,
     "backfill_before": 2,
-    "scanned": 2,
+    "scanned": 0,
     "links": 0
   },
   "yunpanx": {
     "last_id": 171371,
-    "backfill_before": 114040,
-    "scanned": 34,
+    "backfill_before": 112839,
+    "scanned": 1200,
     "links": 0
   },
   "quarkdj": {
@@ -73,20 +73,20 @@
   },
   "fuliziyuan": {
     "last_id": 192447,
-    "backfill_before": 173053,
-    "scanned": 129,
-    "links": 65
+    "backfill_before": 172652,
+    "scanned": 400,
+    "links": 204
   },
   "shareAliyun": {
     "last_id": 102720,
-    "backfill_before": 44860,
-    "scanned": 31,
-    "links": 0
+    "backfill_before": 44280,
+    "scanned": 392,
+    "links": 289
   },
   "yunpanxunlei": {
     "last_id": 42003,
     "backfill_before": 3,
-    "scanned": 40,
+    "scanned": 0,
     "links": 0
   },
   "yunpanuc": {
@@ -103,135 +103,135 @@
   },
   "okpojie": {
     "last_id": 39676,
-    "backfill_before": 21503,
-    "scanned": 36,
-    "links": 13
+    "backfill_before": 21086,
+    "scanned": 400,
+    "links": 0
   },
   "softwaregods": {
     "last_id": 14196,
     "backfill_before": 2,
-    "scanned": 33,
-    "links": 1
+    "scanned": 0,
+    "links": 0
   },
   "happyflims": {
     "last_id": 23838,
-    "backfill_before": 5838,
-    "scanned": 35,
-    "links": 12
+    "backfill_before": 5437,
+    "scanned": 400,
+    "links": 70
   },
   "allgamegod": {
     "last_id": 24419,
-    "backfill_before": 6430,
-    "scanned": 34,
-    "links": 11
+    "backfill_before": 6029,
+    "scanned": 400,
+    "links": 4
   },
   "allgirlhunter": {
     "last_id": 24569,
-    "backfill_before": 6564,
-    "scanned": 35,
+    "backfill_before": 6163,
+    "scanned": 400,
     "links": 0
   },
   "shortdramagod": {
     "last_id": 11540,
     "backfill_before": 1,
-    "scanned": 35,
+    "scanned": 0,
     "links": 0
   },
   "netdisk_movies": {
     "last_id": 6258,
     "backfill_before": 3,
-    "scanned": 2,
+    "scanned": 0,
     "links": 0
   },
   "aliyun_4k_movies": {
     "last_id": 66797,
-    "backfill_before": 47715,
-    "scanned": 34,
-    "links": 2
+    "backfill_before": 44414,
+    "scanned": 39,
+    "links": 18
   },
   "naclzy": {
     "last_id": 75723,
     "backfill_before": 2,
-    "scanned": 753,
+    "scanned": 0,
     "links": 0
   },
   "yespojie": {
     "last_id": 40984,
     "backfill_before": 4,
-    "scanned": 36,
+    "scanned": 0,
     "links": 0
   },
   "quark_share_group": {
     "last_id": 782175,
     "backfill_before": 283271,
-    "scanned": 261,
+    "scanned": 0,
     "links": 0
   },
   "share_pan": {
     "last_id": 252484,
     "backfill_before": 103366,
-    "scanned": 205,
-    "links": 3
+    "scanned": 0,
+    "links": 0
   },
   "movies12138": {
     "last_id": 15636,
     "backfill_before": 1,
-    "scanned": 35,
+    "scanned": 0,
     "links": 0
   },
   "KaiPanshare": {
     "last_id": 7757,
     "backfill_before": 5,
-    "scanned": 1,
+    "scanned": 0,
     "links": 0
   },
   "wpzyk": {
     "last_id": 5525,
     "backfill_before": 140,
-    "scanned": 3,
+    "scanned": 0,
     "links": 0
   },
   "qukanmovie": {
     "last_id": 13203,
     "backfill_before": 2,
-    "scanned": 21,
+    "scanned": 0,
     "links": 0
   },
   "dianying4k": {
     "last_id": 1987,
     "backfill_before": 58,
-    "scanned": 7,
+    "scanned": 0,
     "links": 0
   },
   "vip115hot": {
     "last_id": 7077,
     "backfill_before": 7,
-    "scanned": 31,
+    "scanned": 0,
     "links": 0
   },
   "wfysfx03": {
     "last_id": 3211,
     "backfill_before": 1,
-    "scanned": 4,
+    "scanned": 0,
     "links": 0
   },
   "djya5": {
     "last_id": 3589,
     "backfill_before": 2496,
-    "scanned": 14,
+    "scanned": 0,
     "links": 0
   },
   "baidu_netdisk": {
     "last_id": 25086,
-    "backfill_before": 9537,
-    "scanned": 72,
-    "links": 0
+    "backfill_before": 9123,
+    "scanned": 400,
+    "links": 42
   },
   "ucquark": {
     "last_id": 21708,
     "backfill_before": 5,
-    "scanned": 16,
-    "links": 12
+    "scanned": 0,
+    "links": 0
   },
   "phzvip": {
     "last_id": 4249,
