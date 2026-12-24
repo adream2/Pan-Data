@@ -2,7 +2,7 @@
   "freekecheng": {
     "last_id": 23855,
     "backfill_before": 2,
-    "scanned": 13,
+    "scanned": 0,
     "links": 0
   },
   "PanjClub": {
@@ -14,8 +14,8 @@
   "Quark_Movies": {
     "last_id": 81654,
     "backfill_before": 59618,
-    "scanned": 23,
-    "links": 10
+    "scanned": 0,
+    "links": 0
   },
   "yunpanbaidu": {
     "last_id": 135,
@@ -50,8 +50,8 @@
   "leoziyuan": {
     "last_id": 3355532,
     "backfill_before": 3082272,
-    "scanned": 549,
-    "links": 363
+    "scanned": 0,
+    "links": 0
   },
   "yunpan139": {
     "last_id": 3232,
@@ -61,8 +61,8 @@
   },
   "yunpanx": {
     "last_id": 171728,
-    "backfill_before": 104432,
-    "scanned": 13,
+    "backfill_before": 103231,
+    "scanned": 1200,
     "links": 0
   },
   "quarkdj": {
@@ -73,20 +73,20 @@
   },
   "fuliziyuan": {
     "last_id": 192949,
-    "backfill_before": 169842,
-    "scanned": 0,
-    "links": 0
+    "backfill_before": 169441,
+    "scanned": 400,
+    "links": 202
   },
   "shareAliyun": {
     "last_id": 103036,
-    "backfill_before": 40662,
-    "scanned": 8,
-    "links": 1
+    "backfill_before": 40119,
+    "scanned": 394,
+    "links": 319
   },
   "yunpanxunlei": {
     "last_id": 42856,
     "backfill_before": 3,
-    "scanned": 20,
+    "scanned": 0,
     "links": 0
   },
   "yunpanuc": {
@@ -103,39 +103,39 @@
   },
   "okpojie": {
     "last_id": 40268,
-    "backfill_before": 18238,
-    "scanned": 13,
-    "links": 10
+    "backfill_before": 17831,
+    "scanned": 400,
+    "links": 0
   },
   "softwaregods": {
     "last_id": 14565,
     "backfill_before": 2,
-    "scanned": 10,
-    "links": 7
+    "scanned": 0,
+    "links": 0
   },
   "happyflims": {
     "last_id": 24230,
-    "backfill_before": 2630,
-    "scanned": 13,
-    "links": 10
+    "backfill_before": 2229,
+    "scanned": 400,
+    "links": 0
   },
   "allgamegod": {
     "last_id": 24804,
-    "backfill_before": 3222,
-    "scanned": 13,
-    "links": 5
+    "backfill_before": 2821,
+    "scanned": 400,
+    "links": 0
   },
   "allgirlhunter": {
     "last_id": 24960,
-    "backfill_before": 3356,
-    "scanned": 13,
+    "backfill_before": 2955,
+    "scanned": 400,
     "links": 0
   },
   "shortdramagod": {
     "last_id": 11928,
     "backfill_before": 1,
-    "scanned": 13,
-    "links": 10
+    "scanned": 0,
+    "links": 0
   },
   "netdisk_movies": {
     "last_id": 6266,
@@ -146,37 +146,37 @@
   "aliyun_4k_movies": {
     "last_id": 67110,
     "backfill_before": 44414,
-    "scanned": 13,
+    "scanned": 0,
     "links": 0
   },
   "naclzy": {
     "last_id": 92422,
     "backfill_before": 2,
-    "scanned": 476,
+    "scanned": 0,
     "links": 0
   },
   "yespojie": {
     "last_id": 41589,
     "backfill_before": 4,
-    "scanned": 13,
+    "scanned": 0,
     "links": 0
   },
   "quark_share_group": {
     "last_id": 787885,
     "backfill_before": 283271,
-    "scanned": 242,
+    "scanned": 0,
     "links": 0
   },
   "share_pan": {
     "last_id": 255742,
     "backfill_before": 103366,
-    "scanned": 143,
+    "scanned": 0,
     "links": 0
   },
   "movies12138": {
     "last_id": 16048,
     "backfill_before": 1,
-    "scanned": 13,
+    "scanned": 0,
     "links": 0
   },
   "KaiPanshare": {
@@ -188,13 +188,13 @@
   "wpzyk": {
     "last_id": 5622,
     "backfill_before": 140,
-    "scanned": 3,
+    "scanned": 0,
     "links": 0
   },
   "qukanmovie": {
     "last_id": 13362,
     "backfill_before": 2,
-    "scanned": 2,
+    "scanned": 0,
     "links": 0
   },
   "dianying4k": {
@@ -206,13 +206,13 @@
   "vip115hot": {
     "last_id": 7202,
     "backfill_before": 7,
-    "scanned": 2,
+    "scanned": 0,
     "links": 0
   },
   "wfysfx03": {
     "last_id": 3300,
     "backfill_before": 1,
-    "scanned": 5,
+    "scanned": 0,
     "links": 0
   },
   "djya5": {
@@ -224,13 +224,13 @@
   "baidu_netdisk": {
     "last_id": 25723,
     "backfill_before": 9096,
-    "scanned": 21,
+    "scanned": 0,
     "links": 0
   },
   "ucquark": {
     "last_id": 21943,
     "backfill_before": 5,
-    "scanned": 2,
+    "scanned": 0,
     "links": 0
   },
   "phzvip": {
